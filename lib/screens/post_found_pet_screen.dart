@@ -10,6 +10,7 @@ import '../services/session_service.dart';
 import '../services/user_service.dart';
 import '../widgets/image_picker_widget.dart';
 import 'dart:io';
+import '../widgets/custom_notifications.dart';
 
 class PostFoundPetScreen extends StatefulWidget {
   const PostFoundPetScreen({super.key});
@@ -26,7 +27,7 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
   String? _selectedGender;
   int _bottomNavIndex = 2; // 'Post Found' is initially selected
   final ImagePicker _picker = ImagePicker();
-  final List<XFile> _pickedPhotos = [];
+  final List<File> _pickedPhotos = [];
   bool _isPosting = false;
 
   // Form controllers
@@ -525,9 +526,20 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
             const SizedBox(height: 16),
             ImagePickerWidget(
               onImageSelected: (File image) {
+                print(
+                    'PostFoundPetScreen: onImageSelected called with: ${image.path}');
+                print(
+                    'PostFoundPetScreen: Image exists: ${image.existsSync()}');
+                print(
+                    'PostFoundPetScreen: Image size: ${image.lengthSync()} bytes');
+
                 setState(() {
-                  _pickedPhotos.add(XFile(image.path));
+                  _pickedPhotos.add(image);
                 });
+                print(
+                    'PostFoundPetScreen: _pickedPhotos count: ${_pickedPhotos.length}');
+                print(
+                    'PostFoundPetScreen: Last photo path: ${_pickedPhotos.last.path}');
               },
               title: 'Upload Photos',
               subtitle: 'Add photos of your pet',
@@ -540,13 +552,23 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: _pickedPhotos
-                    .map((x) => ClipRRect(
+                    .map((file) => ClipRRect(
                           borderRadius: BorderRadius.circular(8),
                           child: Image.file(
-                            File(x.path),
+                            file,
                             width: 64,
                             height: 64,
                             fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              print(
+                                  'PostFoundPetScreen: Error displaying image: $error');
+                              return Container(
+                                width: 64,
+                                height: 64,
+                                color: Colors.grey[300],
+                                child: const Icon(Icons.error, size: 24),
+                              );
+                            },
                           ),
                         ))
                     .toList(),
@@ -635,9 +657,11 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
         _selectedGender == null ||
         _petNameController.text.trim().isEmpty ||
         _foundLocationController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Please complete all required fields'),
-          backgroundColor: Colors.red));
+      // ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      //     content: Text('Please complete all required fields'),
+      //     backgroundColor: Colors.red));
+      CustomNotifications.showError(
+          context, 'Please complete all required fields');
       return;
     }
     setState(() => _isPosting = true);
@@ -647,8 +671,9 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
       final hasValidSession = await userService.hasValidBackendSession();
 
       if (!hasValidSession) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Please login first'), backgroundColor: Colors.red));
+        // ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        //     content: Text('Please login first'), backgroundColor: Colors.red));
+        CustomNotifications.showError(context, 'Please login first');
         return;
       }
 
@@ -656,10 +681,12 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
       print('PostFoundPetScreen: Using ownerId: $ownerId');
 
       if (ownerId == null) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content:
-                Text('Unable to get user ID. Please try logging in again.'),
-            backgroundColor: Colors.red));
+        // ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        //     content:
+        //         Text('Unable to get user ID. Please try logging in again.'),
+        //     backgroundColor: Colors.red));
+        CustomNotifications.showError(
+            context, 'Unable to get user ID. Please try logging in again.');
         return;
       }
       final petService = PetService();
@@ -675,19 +702,32 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
       );
       final petId = (created['data'] as Map)['_id'] as String;
       if (_pickedPhotos.isNotEmpty) {
+        print(
+            'PostFoundPetScreen: Starting upload of ${_pickedPhotos.length} photos');
+        for (int i = 0; i < _pickedPhotos.length; i++) {
+          final photo = _pickedPhotos[i];
+          print(
+              'PostFoundPetScreen: Photo $i - Path: ${photo.path}, Exists: ${photo.existsSync()}, Size: ${photo.lengthSync()} bytes');
+        }
+
         await petService.uploadAdditionalPhotos(
           petId: petId,
-          files: _pickedPhotos.map((x) => File(x.path)).toList(),
+          files: _pickedPhotos,
         );
+        print('PostFoundPetScreen: Upload completed');
+      } else {
+        print('PostFoundPetScreen: No photos to upload');
       }
       // Mark as found
       await petService.markPetAsFound(petId);
       if (mounted) {
         Navigator.pop(context);
         // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Found pet reported successfully'),
-            backgroundColor: Colors.green));
+        // ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        //     content: Text('Found pet reported successfully'),
+        //     backgroundColor: Colors.green));
+        CustomNotifications.showSuccess(
+            context, 'Found pet reported successfully');
         // Refresh the home screen to show the new found pet
         Navigator.pushReplacement(
           context,
@@ -697,8 +737,9 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.red));
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //     SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.red));
+      CustomNotifications.showError(context, 'Failed: $e');
     } finally {
       if (mounted) setState(() => _isPosting = false);
     }

@@ -3,6 +3,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:path_provider/path_provider.dart';
 
 class ImageService {
   final ImagePicker _picker = ImagePicker();
@@ -69,8 +70,64 @@ class ImageService {
     return false;
   }
 
-  // Pick image from camera
-  Future<File?> pickImageFromCamera() async {
+  // Get temporary directory for camera photos
+  Future<String> _getTemporaryDirectory() async {
+    final Directory tempDir = Directory.systemTemp;
+    final String tempPath = tempDir.path;
+    print('ImageService: Temporary directory: $tempPath');
+    return tempPath;
+  }
+
+  // Copy camera photo to permanent location to prevent deletion
+  Future<File?> _copyCameraPhotoToPermanentLocation(File originalFile) async {
+    try {
+      print('ImageService: Copying camera photo to permanent location...');
+
+      // Get app documents directory for permanent storage
+      final Directory appDir = await getApplicationDocumentsDirectory();
+      final Directory photosDir = Directory('${appDir.path}/camera_photos');
+      if (!await photosDir.exists()) {
+        await photosDir.create(recursive: true);
+      }
+
+      // Create a unique filename
+      final String fileName =
+          'camera_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final File permanentFile = File('${photosDir.path}/$fileName');
+
+      print('ImageService: Original file: ${originalFile.path}');
+      print('ImageService: Permanent file: ${permanentFile.path}');
+
+      // Copy the file
+      await originalFile.copy(permanentFile.path);
+
+      // Verify the copy
+      if (await permanentFile.exists()) {
+        final int originalSize = await originalFile.length();
+        final int copiedSize = await permanentFile.length();
+        print(
+            'ImageService: Copy successful - Original: $originalSize bytes, Copied: $copiedSize bytes');
+
+        if (originalSize == copiedSize) {
+          print('ImageService: File copy verified successfully');
+          return permanentFile;
+        } else {
+          print('ImageService: ERROR - File sizes don\'t match!');
+          return null;
+        }
+      } else {
+        print('ImageService: ERROR - Copied file does not exist!');
+        return null;
+      }
+    } catch (e) {
+      print('ImageService: Error copying camera photo: $e');
+      return null;
+    }
+  }
+
+  // Pick image from camera and optionally upload to Firebase Storage
+  Future<File?> pickImageFromCamera(
+      {bool uploadToFirebase = false, String? firebaseFolder}) async {
     try {
       print('ImageService: Attempting to pick image from camera...');
 
@@ -81,26 +138,284 @@ class ImageService {
         return null;
       }
 
-      final XFile? image = await _picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 85,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        preferredCameraDevice: CameraDevice.rear,
-      );
+      XFile? image;
+      try {
+        image = await _picker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 85,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          preferredCameraDevice: CameraDevice.rear,
+        );
+      } catch (e) {
+        print('ImageService: Error during camera pick: $e');
+        return null;
+      }
 
       if (image != null) {
         print('ImageService: Image picked from camera: ${image.path}');
-        final file = File(image.path);
+        print('ImageService: Image name: ${image.name}');
+        print('ImageService: Image mimeType: ${image.mimeType}');
 
-        // Verify file exists and is readable
-        if (await file.exists()) {
-          print('ImageService: File exists and is readable');
-          print('ImageService: File size: ${await file.length()} bytes');
-          print('ImageService: File path: ${file.path}');
-          return file;
+        // Check if the path is accessible
+        print('ImageService: Checking file accessibility...');
+
+        final file = File(image.path);
+        print('ImageService: Created File object for path: ${file.path}');
+        print('ImageService: File absolute path: ${file.absolute.path}');
+
+        // Check if file exists
+        final bool exists = await file.exists();
+        print('ImageService: File exists: $exists');
+
+        if (exists) {
+          try {
+            // Get file size
+            final int fileSize = await file.length();
+            print('ImageService: File size: $fileSize bytes');
+
+            // Try to read the file to ensure it's accessible
+            final bytes = await file.readAsBytes();
+            print(
+                'ImageService: File can be read, actual bytes: ${bytes.length}');
+
+            // Verify the file is not empty
+            if (bytes.isEmpty) {
+              print('ImageService: WARNING - File is empty!');
+              return null;
+            }
+
+            // Try to get file stats
+            final stat = await file.stat();
+            print(
+                'ImageService: File stats - size: ${stat.size}, modified: ${stat.modified}');
+
+            print('ImageService: Camera file is valid and ready for use');
+
+            // Copy to permanent location to prevent deletion
+            final File? permanentFile =
+                await _copyCameraPhotoToPermanentLocation(file);
+            if (permanentFile != null) {
+              print(
+                  'ImageService: Returning permanent camera file: ${permanentFile.path}');
+
+              // Upload to Firebase Storage if requested
+              if (uploadToFirebase && firebaseFolder != null) {
+                try {
+                  print(
+                      'ImageService: Uploading camera photo to Firebase Storage...');
+                  final String? downloadUrl = await uploadImageToFirebase(
+                    imageFile: permanentFile,
+                    folder: firebaseFolder,
+                    customFileName:
+                        'camera_${DateTime.now().millisecondsSinceEpoch}.jpg',
+                  );
+
+                  if (downloadUrl != null) {
+                    print(
+                        'ImageService: Camera photo uploaded to Firebase successfully: $downloadUrl');
+                    // Store the Firebase URL in the file metadata or return it somehow
+                    // For now, we'll just log it and return the local file
+                  } else {
+                    print(
+                        'ImageService: Failed to upload camera photo to Firebase');
+                  }
+                } catch (e) {
+                  print(
+                      'ImageService: Error uploading camera photo to Firebase: $e');
+                }
+              }
+
+              return permanentFile;
+            } else {
+              print(
+                  'ImageService: Failed to copy to permanent location, returning original file');
+              return file;
+            }
+          } catch (e) {
+            print('ImageService: Error reading camera file: $e');
+            print('ImageService: Error type: ${e.runtimeType}');
+            return null;
+          }
         } else {
-          print('ImageService: File does not exist after picking');
+          print('ImageService: ERROR - Camera file does not exist!');
+          print('ImageService: Attempting to check directory...');
+
+          try {
+            final directory = Directory(file.parent.path);
+            final bool dirExists = await directory.exists();
+            print('ImageService: Directory exists: $dirExists');
+
+            if (dirExists) {
+              final files = await directory.list().toList();
+              print('ImageService: Files in directory: ${files.length}');
+              for (final entity in files.take(5)) {
+                print('ImageService: Found file: ${entity.path}');
+              }
+            }
+          } catch (e) {
+            print('ImageService: Error checking directory: $e');
+          }
+
+          return null;
+        }
+      }
+      print('ImageService: No image selected from camera');
+      return null;
+    } catch (e) {
+      print('ImageService: Error picking image from camera: $e');
+      print('ImageService: Error type: ${e.runtimeType}');
+      print('ImageService: Error stack trace: ${e.toString()}');
+      return null;
+    }
+  }
+
+  // Pick image from camera and automatically upload to Firebase Storage
+  Future<Map<String, dynamic>?> pickImageFromCameraWithFirebaseUpload(
+      {required String firebaseFolder}) async {
+    try {
+      print(
+          'ImageService: Attempting to pick image from camera with Firebase upload...');
+
+      // Check permissions first
+      final bool hasPermissions = await checkAndRequestPermissions();
+      if (!hasPermissions) {
+        print('ImageService: Camera permissions not granted');
+        return null;
+      }
+
+      XFile? image;
+      try {
+        image = await _picker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 85,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          preferredCameraDevice: CameraDevice.rear,
+        );
+      } catch (e) {
+        print('ImageService: Error during camera pick: $e');
+        return null;
+      }
+
+      if (image != null) {
+        print('ImageService: Image picked from camera: ${image.path}');
+        print('ImageService: Image name: ${image.name}');
+        print('ImageService: Image mimeType: ${image.mimeType}');
+
+        // Check if the path is accessible
+        print('ImageService: Checking file accessibility...');
+
+        final file = File(image.path);
+        print('ImageService: Created File object for path: ${file.path}');
+        print('ImageService: File absolute path: ${file.absolute.path}');
+
+        // Check if file exists
+        final bool exists = await file.exists();
+        print('ImageService: File exists: $exists');
+
+        if (exists) {
+          try {
+            // Get file size
+            final int fileSize = await file.length();
+            print('ImageService: File size: $fileSize bytes');
+
+            // Try to read the file to ensure it's accessible
+            final bytes = await file.readAsBytes();
+            print(
+                'ImageService: File can be read, actual bytes: ${bytes.length}');
+
+            // Verify the file is not empty
+            if (bytes.isEmpty) {
+              print('ImageService: WARNING - File is empty!');
+              return null;
+            }
+
+            // Try to get file stats
+            final stat = await file.stat();
+            print(
+                'ImageService: File stats - size: ${stat.size}, modified: ${stat.modified}');
+
+            print('ImageService: Camera file is valid and ready for use');
+
+            // Copy to permanent location to prevent deletion
+            final File? permanentFile =
+                await _copyCameraPhotoToPermanentLocation(file);
+            if (permanentFile != null) {
+              print(
+                  'ImageService: Returning permanent camera file: ${permanentFile.path}');
+
+              // Upload to Firebase Storage
+              try {
+                print(
+                    'ImageService: Uploading camera photo to Firebase Storage...');
+                final String? downloadUrl = await uploadImageToFirebase(
+                  imageFile: permanentFile,
+                  folder: firebaseFolder,
+                  customFileName:
+                      'camera_${DateTime.now().millisecondsSinceEpoch}.jpg',
+                );
+
+                if (downloadUrl != null) {
+                  print(
+                      'ImageService: Camera photo uploaded to Firebase successfully: $downloadUrl');
+                  return {
+                    'file': permanentFile,
+                    'firebaseUrl': downloadUrl,
+                    'localPath': permanentFile.path,
+                  };
+                } else {
+                  print(
+                      'ImageService: Failed to upload camera photo to Firebase');
+                  return {
+                    'file': permanentFile,
+                    'firebaseUrl': null,
+                    'localPath': permanentFile.path,
+                  };
+                }
+              } catch (e) {
+                print(
+                    'ImageService: Error uploading camera photo to Firebase: $e');
+                return {
+                  'file': permanentFile,
+                  'firebaseUrl': null,
+                  'localPath': permanentFile.path,
+                };
+              }
+            } else {
+              print(
+                  'ImageService: Failed to copy to permanent location, returning original file');
+              return {
+                'file': file,
+                'firebaseUrl': null,
+                'localPath': file.path,
+              };
+            }
+          } catch (e) {
+            print('ImageService: Error reading camera file: $e');
+            print('ImageService: Error type: ${e.runtimeType}');
+            return null;
+          }
+        } else {
+          print('ImageService: ERROR - Camera file does not exist!');
+          print('ImageService: Attempting to check directory...');
+
+          try {
+            final directory = Directory(file.parent.path);
+            final bool dirExists = await directory.exists();
+            print('ImageService: Directory exists: $dirExists');
+
+            if (dirExists) {
+              final files = await directory.list().toList();
+              print('ImageService: Files in directory: ${files.length}');
+              for (final entity in files.take(5)) {
+                print('ImageService: Found file: ${entity.path}');
+              }
+            }
+          } catch (e) {
+            print('ImageService: Error checking directory: $e');
+          }
+
           return null;
         }
       }
@@ -126,12 +441,18 @@ class ImageService {
         return null;
       }
 
-      final XFile? image = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1024,
-        maxHeight: 1024,
-      );
+      XFile? image;
+      try {
+        image = await _picker.pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 85,
+          maxWidth: 1024,
+          maxHeight: 1024,
+        );
+      } catch (e) {
+        print('ImageService: Error during gallery pick: $e');
+        return null;
+      }
 
       if (image != null) {
         print('ImageService: Image picked from gallery: ${image.path}');

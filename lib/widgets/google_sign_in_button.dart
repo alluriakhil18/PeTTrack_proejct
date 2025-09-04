@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import '../widgets/custom_notifications.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -140,11 +141,18 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
     }
   }
 
+//   void _showErrorSnackBar(String message) {
+//     if (mounted) {
+//       ScaffoldMessenger.of(context).showSnackBar(
+//         SnackBar(content: Text(message), backgroundColor: Colors.red),
+//       );
+//     }
+//   }
+// }
+
   void _showErrorSnackBar(String message) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
-      );
+      CustomNotifications.showError(context, message);
     }
   }
 }

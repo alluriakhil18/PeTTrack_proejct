@@ -290,6 +290,20 @@ class PetService {
             'PetService: Starting upload for photo ${index + 1}: ${file.path}');
         print('PetService: File exists: ${await file.exists()}');
         print('PetService: File size: ${await file.length()} bytes');
+        print('PetService: File absolute path: ${file.absolute.path}');
+
+        // Verify file is readable
+        try {
+          final bytes = await file.readAsBytes();
+          print('PetService: File can be read, actual bytes: ${bytes.length}');
+          if (bytes.isEmpty) {
+            print('PetService: ERROR - File is empty!');
+            throw Exception('File is empty');
+          }
+        } catch (e) {
+          print('PetService: ERROR - Cannot read file: $e');
+          throw Exception('Cannot read file: $e');
+        }
 
         final request = http.MultipartRequest(
             'POST', Uri.parse('$_backendUrl/api/pets/$petId/upload-photos'));

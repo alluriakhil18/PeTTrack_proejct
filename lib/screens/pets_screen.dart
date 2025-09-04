@@ -9,6 +9,7 @@ import 'profile_screen.dart';
 import 'pet_details_screen.dart';
 import '../services/pet_service.dart';
 import '../services/user_service.dart';
+import '../widgets/custom_notifications.dart';
 
 class PetsScreen extends StatefulWidget {
   const PetsScreen({super.key});
@@ -40,7 +41,7 @@ class _PetsScreenState extends State<PetsScreen> {
 
       // Check if user has a valid backend session
       final hasValidSession = await _userService.hasValidBackendSession();
-      
+
       if (!hasValidSession) {
         setState(() {
           _isLoading = false;
@@ -51,7 +52,7 @@ class _PetsScreenState extends State<PetsScreen> {
 
       String? userId = await _userService.getUserId();
       print('PetsScreen: Using userId: $userId');
-      
+
       if (userId == null) {
         setState(() {
           _isLoading = false;

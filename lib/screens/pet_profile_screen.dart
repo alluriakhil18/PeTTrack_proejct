@@ -13,6 +13,7 @@ import '../services/user_service.dart';
 import '../services/image_service.dart';
 import '../widgets/image_picker_widget.dart';
 import 'dart:io';
+import '../widgets/custom_notifications.dart';
 
 class PetProfileScreen extends StatefulWidget {
   final String? petId; // Optional petId for editing existing pets
@@ -642,16 +643,24 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     }
   }
 
+  // void _showErrorSnackBar(String message) {
+  //   ScaffoldMessenger.of(context).showSnackBar(
+  //     SnackBar(content: Text(message), backgroundColor: Colors.red),
+  //   );
+  // }
+
+  // void _showSuccessSnackBar(String message) {
+  //   ScaffoldMessenger.of(context).showSnackBar(
+  //     SnackBar(content: Text(message), backgroundColor: Colors.green),
+  //   );
+  // }
+
   void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
-    );
+    CustomNotifications.showError(context, message);
   }
 
   void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.green),
-    );
+    CustomNotifications.showSuccess(context, message);
   }
 
   // Reusable text field widget
@@ -924,15 +933,35 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       subtitle: 'Use camera to capture image',
                       onTap: () async {
                         Navigator.pop(context);
-                        final File? image =
-                            await _imageService.pickImageFromCamera();
-                        if (image != null) {
+
+                        // Use the new Firebase upload method for camera
+                        final Map<String, dynamic>? result = await _imageService
+                            .pickImageFromCameraWithFirebaseUpload(
+                          firebaseFolder: 'pet_profile_photos',
+                        );
+
+                        if (result != null) {
+                          final File image = result['file'] as File;
+                          final String? firebaseUrl =
+                              result['firebaseUrl'] as String?;
+
                           // Show confirmation dialog for camera photo
                           final bool? shouldUseImage =
                               await _showCameraConfirmationDialog(
                                   context, image);
                           if (shouldUseImage == true) {
                             Navigator.pop(context, image);
+
+                            // Show success message if Firebase upload was successful
+                            if (firebaseUrl != null && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                      'Profile photo uploaded to cloud storage successfully!'),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
                           }
                         }
                       },

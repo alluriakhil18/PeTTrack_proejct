@@ -138,16 +138,91 @@ class ImagePickerWidget extends StatelessWidget {
                       subtitle: 'Use camera to capture image',
                       onTap: () async {
                         Navigator.pop(context);
-                        final File? image =
-                            await imageService.pickImageFromCamera();
-                        if (image != null) {
-                          // Show confirmation dialog for camera photo
-                          final bool? shouldUseImage =
-                              await _showCameraConfirmationDialog(
-                                  context, image);
-                          if (shouldUseImage == true) {
-                            onImageSelected(image);
+                        print('ImagePickerWidget: Camera option tapped');
+
+                        // Use the new Firebase upload method for camera
+                        final Map<String, dynamic>? result = await imageService
+                            .pickImageFromCameraWithFirebaseUpload(
+                          firebaseFolder: 'pet_photos',
+                        );
+
+                        if (result != null) {
+                          final File image = result['file'] as File;
+                          final String? firebaseUrl =
+                              result['firebaseUrl'] as String?;
+
+                          print(
+                              'ImagePickerWidget: Camera result: ${image.path}');
+                          print(
+                              'ImagePickerWidget: Firebase URL: $firebaseUrl');
+
+                          if (image != null) {
+                            print(
+                                'ImagePickerWidget: Showing confirmation dialog');
+                            print(
+                                'ImagePickerWidget: Image path: ${image.path}');
+                            print(
+                                'ImagePickerWidget: Image exists: ${await image.exists()}');
+
+                            // Show confirmation dialog for camera photo
+                            final bool? shouldUseImage =
+                                await _showCameraConfirmationDialog(
+                                    context, image);
+                            print(
+                                'ImagePickerWidget: User choice: $shouldUseImage');
+                            if (shouldUseImage == true) {
+                              print(
+                                  'ImagePickerWidget: Calling onImageSelected with: ${image.path}');
+                              print(
+                                  'ImagePickerWidget: Image still exists: ${await image.exists()}');
+
+                              // Add a small delay to ensure the file is fully written
+                              await Future.delayed(
+                                  const Duration(milliseconds: 500));
+
+                              // Check again if the file still exists
+                              final bool stillExists = await image.exists();
+                              print(
+                                  'ImagePickerWidget: Image still exists after delay: $stillExists');
+
+                              if (stillExists) {
+                                // Pass both the file and Firebase URL to the callback
+                                onImageSelected(image);
+
+                                // Show success message if Firebase upload was successful
+                                if (firebaseUrl != null && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                          'Photo uploaded to cloud storage successfully!'),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                }
+                              } else {
+                                print(
+                                    'ImagePickerWidget: ERROR - Image was deleted before upload!');
+                                // Show error message to user
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                          'Error: Photo was not saved properly. Please try again.'),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              }
+                            } else {
+                              print(
+                                  'ImagePickerWidget: User rejected the photo');
+                            }
+                          } else {
+                            print(
+                                'ImagePickerWidget: No image selected from camera');
                           }
+                        } else {
+                          print('ImagePickerWidget: Camera operation failed');
                         }
                       },
                     ),
@@ -282,93 +357,124 @@ class ImagePickerWidget extends StatelessWidget {
 
   Future<bool?> _showCameraConfirmationDialog(
       BuildContext context, File image) async {
-    return await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Row(
-            children: [
-              Icon(
-                Icons.camera_alt,
-                color: const Color(0xFF9C7649),
-                size: 24,
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'Photo Captured',
-                style: TextStyle(
-                  color: Color(0xFF1C150D),
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Plus Jakarta Sans',
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.file(
-                  image,
-                  width: 200,
-                  height: 200,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Would you like to use this photo?',
-                style: TextStyle(
-                  color: Color(0xFF1C150D),
-                  fontSize: 16,
-                  fontFamily: 'Plus Jakarta Sans',
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Retake',
-                style: TextStyle(
+    try {
+      print(
+          'ImagePickerWidget: Showing camera confirmation dialog for: ${image.path}');
+      return await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: Row(
+              children: [
+                Icon(
+                  Icons.camera_alt,
                   color: const Color(0xFF9C7649),
-                  fontSize: 16,
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: FontWeight.w500,
+                  size: 24,
                 ),
-              ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Photo Captured',
+                  style: TextStyle(
+                    color: Color(0xFF1C150D),
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Plus Jakarta Sans',
+                  ),
+                ),
+              ],
             ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF9C7649),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ClipRRect(
                   borderRadius: BorderRadius.circular(8),
+                  child: FutureBuilder<bool>(
+                    future: image.exists(),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData && snapshot.data == true) {
+                        return Image.file(
+                          image,
+                          width: 200,
+                          height: 200,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            print(
+                                'ImagePickerWidget: Error displaying image: $error');
+                            return Container(
+                              width: 200,
+                              height: 200,
+                              color: Colors.grey[300],
+                              child: const Icon(Icons.error, size: 50),
+                            );
+                          },
+                        );
+                      } else {
+                        return Container(
+                          width: 200,
+                          height: 200,
+                          color: Colors.grey[300],
+                          child: const Icon(Icons.error, size: 50),
+                        );
+                      }
+                    },
+                  ),
                 ),
-              ),
-              child: Text(
-                'Use Photo',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: FontWeight.w500,
+                const SizedBox(height: 16),
+                const Text(
+                  'Would you like to use this photo?',
+                  style: TextStyle(
+                    color: Color(0xFF1C150D),
+                    fontSize: 16,
+                    fontFamily: 'Plus Jakarta Sans',
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-              ),
+              ],
             ),
-          ],
-        );
-      },
-    );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(
+                  'Retake',
+                  style: TextStyle(
+                    color: const Color(0xFF9C7649),
+                    fontSize: 16,
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF9C7649),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Text(
+                  'Use Photo',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      print('ImagePickerWidget: Error showing camera confirmation dialog: $e');
+      return false;
+    }
   }
 }
 

@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'pet_profile_screen.dart';
 import '../services/pet_service.dart';
+import '../widgets/custom_notifications.dart';
 
 class PetDetailsScreen extends StatelessWidget {
   final Map<String, dynamic> pet;
@@ -50,12 +51,14 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
       await _petService.markPetAsLost(widget.pet['_id']);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Pet marked as lost successfully'),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   const SnackBar(
+        //     content: Text('Pet marked as lost successfully'),
+        //     backgroundColor: Colors.orange,
+        //   ),
+        // );
+        CustomNotifications.showSuccess(
+            context, 'Pet marked as lost successfully');
         // Update the local pet data
         setState(() {
           widget.pet['isLost'] = true;
@@ -65,11 +68,15 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to mark pet as lost: $e'),
-            backgroundColor: Colors.red,
-          ),
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(
+        //     content: Text('Failed to mark pet as lost: $e'),
+        //     backgroundColor: Colors.red,
+        //   ),
+        // );
+        CustomNotifications.showError(
+          context,
+          'Failed to mark pet as lost: $e',
         );
       }
     } finally {
@@ -92,12 +99,14 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
       await _petService.markPetAsFound(widget.pet['_id']);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Pet marked as found successfully'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   const SnackBar(
+        //     content: Text('Pet marked as found successfully'),
+        //     backgroundColor: Colors.green,
+        //   ),
+        // );
+        CustomNotifications.showSuccess(
+            context, 'Pet marked as found successfully');
         // Update the local pet data
         setState(() {
           widget.pet['isFound'] = true;
@@ -107,12 +116,14 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to mark pet as found: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(
+        //     content: Text('Failed to mark pet as found: $e'),
+        //     backgroundColor: Colors.red,
+        //   ),
+        // );
+        CustomNotifications.showError(
+            context, 'Failed to mark pet as found: $e');
       }
     } finally {
       if (mounted) {

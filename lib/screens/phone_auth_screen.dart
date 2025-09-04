@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
+import '../widgets/custom_notifications.dart';
 
 class PhoneAuthScreen extends StatefulWidget {
   const PhoneAuthScreen({super.key});
@@ -71,33 +72,37 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
     print('PhoneAuthScreen: Sending OTP via Firebase Phone Auth for Web');
 
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your name'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   const SnackBar(
+      //     content: Text('Please enter your name'),
+      //     backgroundColor: Colors.red,
+      //   ),
+      // );
+      CustomNotifications.showError(context, 'Please enter your name');
       return;
     }
 
     if (_phoneController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your phone number'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   const SnackBar(
+      //     content: Text('Please enter your phone number'),
+      //     backgroundColor: Colors.red,
+      //   ),
+      // );
+      CustomNotifications.showError(context, 'Please enter your phone number');
       return;
     }
 
     // Validate Indian phone number format
     if (!isValidIndianPhoneNumber(_phoneController.text)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid Indian phone number (10 digits)'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   const SnackBar(
+      //     content: Text('Please enter a valid Indian phone number (10 digits)'),
+      //     backgroundColor: Colors.red,
+      //   ),
+      // );
+      CustomNotifications.showError(
+          context, 'Please enter a valid Indian phone number (10 digits)');
       return;
     }
 
@@ -121,14 +126,16 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
         _isLoading = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'OTP sent successfully! Check your phone for the verification code.',
-          ),
-          backgroundColor: Colors.green,
-        ),
-      );
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   const SnackBar(
+      //     content: Text(
+      //       'OTP sent successfully! Check your phone for the verification code.',
+      //     ),
+      //     backgroundColor: Colors.green,
+      //   ),
+      // );
+      CustomNotifications.showSuccess(context,
+          'OTP sent successfully! Check your phone for the verification code.');
     } catch (e) {
       print('PhoneAuthScreen: Send OTP error: $e');
       setState(() {
