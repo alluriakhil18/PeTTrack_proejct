@@ -95,8 +95,6 @@ class PetService {
     String? ownerId,
     String registrationType = 'registered', // Default to registered
     File? profileImageFile,
-    double? latitude,
-    double? longitude,
   }) async {
     // If ownerId is not provided, try to get it from session
     String? finalOwnerId = ownerId;
@@ -132,8 +130,6 @@ class PetService {
           'description': description ?? '',
           'ownerId': finalOwnerId,
           'registrationType': registrationType,
-          if (latitude != null) 'latitude': latitude,
-          if (longitude != null) 'longitude': longitude,
         }),
       );
       if (res.statusCode != 201) {
@@ -156,8 +152,6 @@ class PetService {
           ..files.add(await http.MultipartFile.fromPath(
               'profileImage', profileImageFile.path));
 
-    if (latitude != null) request.fields['latitude'] = latitude.toString();
-    if (longitude != null) request.fields['longitude'] = longitude.toString();
 
     final streamed = await request.send();
     final res = await http.Response.fromStream(streamed);

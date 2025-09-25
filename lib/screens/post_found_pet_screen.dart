@@ -7,7 +7,6 @@ import 'post_lost_pet_screen.dart'; // Added import for PostLostPetScreen
 import '../services/pet_service.dart';
 import '../services/user_service.dart';
 import '../widgets/image_picker_widget.dart';
-import '../widgets/location_picker_widget.dart';
 import 'dart:io';
 import '../widgets/custom_notifications.dart';
 
@@ -33,10 +32,6 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
   final TextEditingController _foundLocationController =
       TextEditingController();
 
-  // Location variables
-  double? _selectedLatitude;
-  double? _selectedLongitude;
-  String? _selectedAddress;
 
   // --- Style Constants ---
   // Extracted from the CSS for easy reuse and maintenance
@@ -85,26 +80,6 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
     }
   }
 
-  void _openLocationPicker() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => LocationPickerWidget(
-          initialAddress: _selectedAddress,
-          title: 'Select Found Location',
-          hint: 'Tap on the map to select where you found the pet',
-          onLocationSelected: (address, latitude, longitude) {
-            setState(() {
-              _selectedAddress = address;
-              _selectedLatitude = latitude;
-              _selectedLongitude = longitude;
-              _foundLocationController.text = address;
-            });
-          },
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -210,11 +185,10 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
                   ],
                   onChanged: (value) => setState(() => _selectedColor = value),
                 ),
-                _buildLocationField(
+                _buildTextField(
                   label: 'Found Location',
                   hint: 'Enter where you found the pet',
                   controller: _foundLocationController,
-                  onMapTap: _openLocationPicker,
                 ),
 
                 // --- Photo Upload Section ---
@@ -352,75 +326,6 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
     );
   }
 
-  // A reusable widget for location fields with map button
-  Widget _buildLocationField({
-    required String label,
-    required String hint,
-    TextEditingController? controller,
-    required VoidCallback onMapTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: primaryTextColor,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: controller,
-                  decoration: InputDecoration(
-                    hintText: hint,
-                    hintStyle: const TextStyle(
-                      color: secondaryTextColor,
-                      fontSize: 16,
-                    ),
-                    filled: true,
-                    fillColor: inputBgColor,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.0),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                  ),
-                  style: const TextStyle(color: primaryTextColor, fontSize: 16),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  color: primaryButtonColor,
-                  borderRadius: BorderRadius.circular(12.0),
-                ),
-                child: IconButton(
-                  onPressed: onMapTap,
-                  icon: const Icon(
-                    Icons.map,
-                    color: primaryTextColor,
-                    size: 20,
-                  ),
-                  tooltip: 'Select location on map',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
   // Updated modern card-style dropdown field widget
   Widget _buildDropdownField({
@@ -837,8 +742,6 @@ class _PostFoundPetScreenState extends State<PostFoundPetScreen> {
         description: '', // Empty description for reported pets
         ownerId: ownerId,
         registrationType: 'reported', // Mark as reported pet
-        latitude: _selectedLatitude,
-        longitude: _selectedLongitude,
       );
       final petId = (created['data'] as Map)['_id'] as String;
       if (_pickedPhotos.isNotEmpty) {
