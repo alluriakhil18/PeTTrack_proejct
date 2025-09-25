@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http_parser/http_parser.dart';
 import 'auth_service.dart';
 import 'session_service.dart';
@@ -92,9 +91,12 @@ class PetService {
     required String gender,
     required String color,
     required String homeLocation,
+    String? description,
     String? ownerId,
     String registrationType = 'registered', // Default to registered
     File? profileImageFile,
+    double? latitude,
+    double? longitude,
   }) async {
     // If ownerId is not provided, try to get it from session
     String? finalOwnerId = ownerId;
@@ -127,8 +129,11 @@ class PetService {
           'gender': gender,
           'color': color,
           'homeLocation': homeLocation,
+          'description': description ?? '',
           'ownerId': finalOwnerId,
           'registrationType': registrationType,
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
         }),
       );
       if (res.statusCode != 201) {
@@ -145,10 +150,14 @@ class PetService {
           ..fields['gender'] = gender
           ..fields['color'] = color
           ..fields['homeLocation'] = homeLocation
+          ..fields['description'] = description ?? ''
           ..fields['ownerId'] = finalOwnerId
           ..fields['registrationType'] = registrationType
           ..files.add(await http.MultipartFile.fromPath(
               'profileImage', profileImageFile.path));
+
+    if (latitude != null) request.fields['latitude'] = latitude.toString();
+    if (longitude != null) request.fields['longitude'] = longitude.toString();
 
     final streamed = await request.send();
     final res = await http.Response.fromStream(streamed);
@@ -179,6 +188,7 @@ class PetService {
     String? gender,
     String? color,
     String? homeLocation,
+    String? description,
     String? ownerId,
     File? profileImageFile,
   }) async {
@@ -191,6 +201,7 @@ class PetService {
       if (gender != null) updateData['gender'] = gender;
       if (color != null) updateData['color'] = color;
       if (homeLocation != null) updateData['homeLocation'] = homeLocation;
+      if (description != null) updateData['description'] = description;
       if (ownerId != null) updateData['ownerId'] = ownerId;
 
       final res = await http.put(
@@ -215,6 +226,7 @@ class PetService {
     if (gender != null) request.fields['gender'] = gender;
     if (color != null) request.fields['color'] = color;
     if (homeLocation != null) request.fields['homeLocation'] = homeLocation;
+    if (description != null) request.fields['description'] = description;
     if (ownerId != null) request.fields['ownerId'] = ownerId;
 
     final streamed = await request.send();
@@ -365,36 +377,73 @@ class PetService {
     print('PetService: All photos uploaded successfully for pet $petId');
   }
 
-  // Recover session for Google users
-  Future<bool> _recoverSession() async {
+  // Fetch pet photos (combines profile image and additional photos)
+  Future<List<String>> fetchPetPhotos(String petId) async {
     try {
-      print('PetService: Attempting to recover session...');
+      // Get the pet data which contains both profile image and additional photos
+      final pet = await getPetById(petId);
 
-      final firebaseUser = FirebaseAuth.instance.currentUser;
-      if (firebaseUser == null) {
-        print('PetService: No Firebase user found');
-        return false;
+      List<String> photos = [];
+
+      // Add profile image if it exists
+      final profileImage = pet['profileImage'] as String?;
+      if (profileImage != null && profileImage.isNotEmpty) {
+        photos.add(profileImage);
       }
 
-      print('PetService: Firebase user found: ${firebaseUser.uid}');
-      print('PetService: Firebase user email: ${firebaseUser.email}');
-
-      final userService = UserService();
-      final success = await userService.forceRefreshBackendSession();
-
-      if (success) {
-        print('PetService: Session recovered successfully');
-        // Verify the session was actually saved
-        final userId = await SessionService().getBackendUserId();
-        print('PetService: Verified session recovery, user ID: $userId');
-        return userId != null;
-      } else {
-        print('PetService: Failed to recover session');
-        return false;
+      // Add additional photos
+      final additionalPhotos = pet['additionalPhotos'] as List?;
+      if (additionalPhotos != null) {
+        for (var photo in additionalPhotos) {
+          if (photo is String && photo.isNotEmpty) {
+            photos.add(photo);
+          }
+        }
       }
+
+      print(
+          'PetService: Fetched ${photos.length} photos for pet $petId (${profileImage != null ? 1 : 0} profile + ${additionalPhotos?.length ?? 0} additional)');
+      return photos;
     } catch (e) {
-      print('PetService: Error recovering session: $e');
+      print('PetService: Error fetching pet photos: $e');
+      return [];
+    }
+  }
+
+  // Get current photo count for a pet (for validation)
+  Future<int> getPetPhotoCount(String petId) async {
+    try {
+      final photos = await fetchPetPhotos(petId);
+      return photos.length;
+    } catch (e) {
+      print('PetService: Error getting pet photo count: $e');
+      return 0;
+    }
+  }
+
+  // Check if more photos can be added (max 5 total)
+  Future<bool> canAddMorePhotos(String petId, int photosToAdd) async {
+    try {
+      final currentCount = await getPetPhotoCount(petId);
+      final newTotal = currentCount + photosToAdd;
+      print(
+          'PetService: Current photos: $currentCount, trying to add: $photosToAdd, new total would be: $newTotal');
+      return newTotal <= 5;
+    } catch (e) {
+      print('PetService: Error checking photo limit: $e');
       return false;
+    }
+  }
+
+  // Get remaining photo slots for a pet
+  Future<int> getRemainingPhotoSlots(String petId) async {
+    try {
+      final currentCount = await getPetPhotoCount(petId);
+      final remaining = 5 - currentCount;
+      return remaining > 0 ? remaining : 0;
+    } catch (e) {
+      print('PetService: Error getting remaining photo slots: $e');
+      return 0;
     }
   }
 }

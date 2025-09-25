@@ -4,11 +4,10 @@ import 'package:dotted_border/dotted_border.dart';
 import 'home_screen.dart';
 import 'post_found_pet_screen.dart';
 import 'profile_screen.dart'; // Added import for ProfileScreen
-import 'package:image_picker/image_picker.dart';
 import '../services/pet_service.dart';
-import '../services/session_service.dart';
 import '../services/user_service.dart';
 import '../widgets/image_picker_widget.dart';
+import '../widgets/location_picker_widget.dart';
 import 'dart:io';
 import '../widgets/custom_notifications.dart';
 
@@ -26,7 +25,6 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
   String? _selectedGender;
   String? _selectedCollarColor;
   int _bottomNavIndex = 1; // 'Post Lost' is initially selected
-  final ImagePicker _picker = ImagePicker();
   final List<File> _pickedPhotos = [];
   bool _isPosting = false;
 
@@ -34,6 +32,11 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
   final TextEditingController _petNameController = TextEditingController();
   final TextEditingController _lastKnownLocationController =
       TextEditingController();
+
+  // Location variables
+  double? _selectedLatitude;
+  double? _selectedLongitude;
+  String? _selectedAddress;
 
   // --- Style Constants ---
   // Extracted from the CSS for easy reuse and maintenance
@@ -80,6 +83,27 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
         );
         break;
     }
+  }
+
+  void _openLocationPicker() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => LocationPickerWidget(
+          initialAddress: _selectedAddress,
+          title: 'Select Last Known Location',
+          hint: 'Tap on the map to select where you last saw your pet',
+          onLocationSelected: (address, latitude, longitude) {
+            setState(() {
+              _selectedAddress = address;
+              _selectedLatitude = latitude;
+              _selectedLongitude = longitude;
+              _lastKnownLocationController.text = address;
+            });
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -186,10 +210,11 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
                   onChanged: (value) =>
                       setState(() => _selectedCollarColor = value),
                 ),
-                _buildTextField(
+                _buildLocationField(
                   label: 'Last Known Location',
                   hint: 'Enter last known location',
                   controller: _lastKnownLocationController,
+                  onMapTap: _openLocationPicker,
                 ),
 
                 // --- Photo Upload Section ---
@@ -321,6 +346,76 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
               ),
             ),
             style: const TextStyle(color: primaryTextColor, fontSize: 16),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // A reusable widget for location fields with map button
+  Widget _buildLocationField({
+    required String label,
+    required String hint,
+    TextEditingController? controller,
+    required VoidCallback onMapTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: primaryTextColor,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: const TextStyle(
+                      color: secondaryTextColor,
+                      fontSize: 16,
+                    ),
+                    filled: true,
+                    fillColor: inputBgColor,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.0),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
+                  style: const TextStyle(color: primaryTextColor, fontSize: 16),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                height: 48,
+                decoration: BoxDecoration(
+                  color: primaryButtonColor,
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                child: IconButton(
+                  onPressed: onMapTap,
+                  icon: const Icon(
+                    Icons.map,
+                    color: primaryTextColor,
+                    size: 20,
+                  ),
+                  tooltip: 'Select location on map',
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -525,52 +620,95 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
             ),
             const SizedBox(height: 16),
             ImagePickerWidget(
-              onImageSelected: (File image) {
+              onImagesSelected: (List<File> images) {
                 print(
-                    'PostLostPetScreen: onImageSelected called with: ${image.path}');
-                print('PostLostPetScreen: Image exists: ${image.existsSync()}');
-                print(
-                    'PostLostPetScreen: Image size: ${image.lengthSync()} bytes');
+                    'PostLostPetScreen: onImagesSelected called with ${images.length} images');
+
+                // Check if adding these images would exceed the 5-photo limit
+                if (_pickedPhotos.length + images.length > 5) {
+                  final availableSlots = 5 - _pickedPhotos.length;
+                  CustomNotifications.showError(
+                    context,
+                    'Cannot add ${images.length} photos. Only $availableSlots slots remaining (maximum 5 photos per pet)',
+                  );
+                  return;
+                }
 
                 setState(() {
-                  _pickedPhotos.add(image);
+                  _pickedPhotos.addAll(images);
                 });
+
+                print('PostLostPetScreen: Added ${images.length} images');
                 print(
-                    'PostLostPetScreen: _pickedPhotos count: ${_pickedPhotos.length}');
-                print(
-                    'PostLostPetScreen: Last photo path: ${_pickedPhotos.last.path}');
+                    'PostLostPetScreen: Total _pickedPhotos count: ${_pickedPhotos.length}');
+                for (int i = 0; i < images.length; i++) {
+                  print(
+                      'PostLostPetScreen: Image ${i + 1}: ${images[i].path}, Size: ${images[i].lengthSync()} bytes');
+                }
               },
-              title: 'Upload Photos',
-              subtitle: 'Add photos of your pet',
+              title: 'Upload Photos (${_pickedPhotos.length}/5)',
+              subtitle:
+                  'Add photos of your pet - ${5 - _pickedPhotos.length} slots remaining',
               allowMultiple: true,
-              maxImages: 5,
+              maxImages: 5 - _pickedPhotos.length,
             ),
             if (_pickedPhotos.isNotEmpty) ...[
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: _pickedPhotos
-                    .map((file) => ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.file(
-                            file,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              print(
-                                  'PostLostPetScreen: Error displaying image: $error');
-                              return Container(
-                                width: 64,
-                                height: 64,
-                                color: Colors.grey[300],
-                                child: const Icon(Icons.error, size: 24),
-                              );
-                            },
+                children: _pickedPhotos.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final file = entry.value;
+                  return Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(
+                          file,
+                          width: 64,
+                          height: 64,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            print(
+                                'PostLostPetScreen: Error displaying image: $error');
+                            return Container(
+                              width: 64,
+                              height: 64,
+                              color: Colors.grey[300],
+                              child: const Icon(Icons.error, size: 24),
+                            );
+                          },
+                        ),
+                      ),
+                      // Remove button
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _pickedPhotos.removeAt(index);
+                            });
+                          },
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            decoration: const BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close,
+                              color: Colors.white,
+                              size: 12,
+                            ),
                           ),
-                        ))
-                    .toList(),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
               )
             ]
           ],
@@ -676,8 +814,8 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
         return;
       }
 
-      String? ownerId = await SessionService().getBackendUserId();
-      print('PostLostPetScreen: Using ownerId: $ownerId');
+      String? ownerId = await userService.getUserId();
+      print('PostLostPetScreen: Using ownerId from UserService: $ownerId');
 
       if (ownerId == null) {
         // ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -697,8 +835,11 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
         gender: _selectedGender!,
         color: _selectedCollarColor ?? 'Other',
         homeLocation: _lastKnownLocationController.text.trim(),
+        description: '', // Empty description for reported pets
         ownerId: ownerId,
         registrationType: 'reported', // Mark as reported pet
+        latitude: _selectedLatitude,
+        longitude: _selectedLongitude,
       );
       final petId = (created['data'] as Map)['_id'] as String;
       if (_pickedPhotos.isNotEmpty) {

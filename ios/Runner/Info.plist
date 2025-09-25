@@ -49,5 +49,9 @@
 	<string>This app needs camera access to take photos of pets for identification purposes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs photo library access to select pet photos for identification purposes.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>This app needs access to your location to help you tag where you found or lost your pet.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>This app needs access to your location to help you tag where you found or lost your pet.</string>
 </dict>
 </plist>

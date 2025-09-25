@@ -1,0 +1,45 @@
+FROM ubuntu:20.04 AS build
+
+# Avoid interactive prompts during package installation
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    git \
+    unzip \
+    xz-utils \
+    zip \
+    libglu1-mesa \
+    openjdk-8-jdk
+
+# Download and setup Flutter
+ENV FLUTTER_HOME=/opt/flutter
+RUN git clone https://github.com/flutter/flutter.git $FLUTTER_HOME -b stable
+ENV PATH="$FLUTTER_HOME/bin:$PATH"
+RUN flutter precache
+RUN flutter doctor
+
+# Setup app directory
+WORKDIR /app
+
+# Copy the project files to the container
+COPY . .
+
+# Get Flutter dependencies
+RUN flutter pub get
+
+# Build the Flutter web application
+RUN flutter build web --release
+
+# Use Nginx to serve the Flutter web application
+FROM nginx:alpine
+
+# Copy the built web application to Nginx's document root
+COPY --from=build /app/build/web /usr/share/nginx/html
+
+# Expose port 80 for Nginx
+EXPOSE 80
+
+# Start Nginx
+CMD ["nginx", "-g", "daemon off;"]

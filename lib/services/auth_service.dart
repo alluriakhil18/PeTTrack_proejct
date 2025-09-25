@@ -248,8 +248,6 @@ class AuthService {
     }
   }
 
-
-
   // Email registration with MongoDB backend
   Future<Map<String, dynamic>> signUpWithEmail({
     required String name,

@@ -36,6 +36,12 @@ const validatePetData = [
     .isLength({ min: 1, max: 200 })
     .withMessage('Home location must be between 1 and 200 characters'),
   
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 500 })
+    .withMessage('Description cannot exceed 500 characters'),
+  
   body('ownerId')
     .isMongoId()
     .withMessage('Valid owner ID is required')
@@ -55,6 +61,7 @@ router.post('/', upload.single('profileImage'), validatePetData, handleValidatio
       gender,
       color,
       homeLocation,
+      description,
       ownerId,
       registrationType = 'registered' // Default to registered
     } = req.body;
@@ -67,6 +74,7 @@ router.post('/', upload.single('profileImage'), validatePetData, handleValidatio
       gender,
       color,
       homeLocation,
+      description: description || '',
       ownerId,
       registrationType
     };
@@ -213,6 +221,7 @@ router.put('/:id', upload.single('profileImage'), validatePetData, handleValidat
       gender,
       color,
       homeLocation,
+      description,
       ownerId
     } = req.body;
 
@@ -235,6 +244,7 @@ router.put('/:id', upload.single('profileImage'), validatePetData, handleValidat
     pet.gender = gender;
     pet.color = color;
     pet.homeLocation = homeLocation;
+    pet.description = description || pet.description || '';
     pet.ownerId = ownerId;
 
     // Upload new profile image to Firebase if provided

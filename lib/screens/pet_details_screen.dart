@@ -5,7 +5,10 @@
 
 import 'package:flutter/material.dart';
 import 'pet_profile_screen.dart';
+import 'pet_photos_screen.dart';
 import '../services/pet_service.dart';
+import '../services/user_service.dart';
+import '../services/session_service.dart';
 import '../widgets/custom_notifications.dart';
 
 class PetDetailsScreen extends StatelessWidget {
@@ -38,7 +41,134 @@ class PetDetailsWidget extends StatefulWidget {
 
 class _PetDetailsWidgetState extends State<PetDetailsWidget> {
   final PetService _petService = PetService();
+  final UserService _userService = UserService();
+  final SessionService _sessionService = SessionService();
   bool _isUpdatingStatus = false;
+  bool _isOwner = false;
+  bool _isCheckingOwnership = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkOwnership();
+  }
+
+  Future<void> _checkOwnership() async {
+    try {
+      print('=== PetDetailsScreen: OWNERSHIP CHECK START ===');
+      print('PetDetailsScreen: Pet ID: ${widget.pet['_id']}');
+      print('PetDetailsScreen: Pet Name: ${widget.pet['petName']}');
+      print(
+          'PetDetailsScreen: Registration Type: ${widget.pet['registrationType']}');
+
+      // Ensure we have a valid backend session first
+      final hasValidSession = await _userService.hasValidBackendSession();
+      print('PetDetailsScreen: Has valid backend session: $hasValidSession');
+
+      if (!hasValidSession) {
+        print(
+            'PetDetailsScreen: No valid session, attempting to establish one...');
+        // Try to force refresh the session
+        final sessionRefreshed =
+            await _userService.forceRefreshBackendSession();
+        print('PetDetailsScreen: Session refresh result: $sessionRefreshed');
+      }
+
+      // Get current user ID using multiple methods for comparison
+      final currentUserId1 = await _userService.getUserId();
+      final currentUserId2 = await _sessionService.getBackendUserId();
+
+      print(
+          'PetDetailsScreen: UserService.getUserId() returned: "$currentUserId1"');
+      print(
+          'PetDetailsScreen: SessionService.getBackendUserId() returned: "$currentUserId2"');
+
+      // Use the UserService method as it has more robust session handling
+      final currentUserId = currentUserId1;
+
+      if (currentUserId1 != currentUserId2) {
+        print(
+            'PetDetailsScreen: ⚠️  WARNING - UserService and SessionService returned different user IDs!');
+        print(
+            'PetDetailsScreen: This might indicate a session synchronization issue');
+      }
+
+      // Get pet owner ID and handle different data formats
+      final ownerData = widget.pet['ownerId'];
+      print('PetDetailsScreen: Raw owner data: $ownerData');
+      print('PetDetailsScreen: Owner data type: ${ownerData.runtimeType}');
+
+      String? actualPetOwnerId;
+      if (ownerData is String) {
+        actualPetOwnerId = ownerData;
+      } else if (ownerData is Map && ownerData['_id'] != null) {
+        actualPetOwnerId = ownerData['_id'] as String?;
+        print(
+            'PetDetailsScreen: Extracted _id from populated owner: "$actualPetOwnerId"');
+      } else {
+        actualPetOwnerId = widget.pet['ownerId'] as String?;
+      }
+
+      print('PetDetailsScreen: Final pet owner ID: "$actualPetOwnerId"');
+
+      // Perform ownership check
+      final isOwner = currentUserId != null &&
+          actualPetOwnerId != null &&
+          currentUserId == actualPetOwnerId;
+
+      print('PetDetailsScreen: Current user ID: "$currentUserId"');
+      print('PetDetailsScreen: Pet owner ID: "$actualPetOwnerId"');
+      print(
+          'PetDetailsScreen: IDs match: ${currentUserId == actualPetOwnerId}');
+      print('PetDetailsScreen: Is owner result: $isOwner');
+
+      // Special handling for debugging registered pets
+      if (widget.pet['registrationType'] == 'registered') {
+        print(
+            'PetDetailsScreen: This is a REGISTERED pet - should have proper ownership');
+        if (!isOwner) {
+          print(
+              'PetDetailsScreen: ⚠️  WARNING - Registered pet but user is not detected as owner!');
+          print(
+              'PetDetailsScreen: This suggests a session/user ID mismatch issue');
+
+          // Try to refresh and check again
+          print('PetDetailsScreen: Attempting session refresh and retry...');
+          await _userService.forceRefreshBackendSession();
+          final retryUserId = await _userService.getUserId();
+          print(
+              'PetDetailsScreen: After session refresh, user ID: "$retryUserId"');
+
+          final retryIsOwner = retryUserId != null &&
+              actualPetOwnerId != null &&
+              retryUserId == actualPetOwnerId;
+          print('PetDetailsScreen: After retry, is owner: $retryIsOwner');
+
+          setState(() {
+            _isOwner = retryIsOwner;
+            _isCheckingOwnership = false;
+          });
+
+          print('=== PetDetailsScreen: OWNERSHIP CHECK END (RETRY) ===');
+          return;
+        }
+      }
+
+      setState(() {
+        _isOwner = isOwner;
+        _isCheckingOwnership = false;
+      });
+
+      print('=== PetDetailsScreen: OWNERSHIP CHECK END ===');
+    } catch (e, stackTrace) {
+      print('PetDetailsScreen: ❌ ERROR checking ownership: $e');
+      print('PetDetailsScreen: Stack trace: $stackTrace');
+      setState(() {
+        _isOwner = false;
+        _isCheckingOwnership = false;
+      });
+    }
+  }
 
   Future<void> _markPetAsLost() async {
     if (_isUpdatingStatus) return;
@@ -186,7 +316,8 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
     final gender = widget.pet['gender'] ?? 'Unknown';
     // final isVaccinated = widget.pet['isVaccinated'] == true ? 'Yes' : 'No';
     final description = widget.pet['description'] ?? '';
-    final address = widget.pet['address'] ?? 'No address provided';
+    final homeLocation =
+        widget.pet['homeLocation'] ?? 'No home location provided';
     final isLost = widget.pet['isLost'] == true;
 
     return Column(
@@ -300,18 +431,26 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                                 ),
                             ],
                           ),
-                          if (description.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              description,
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              description.isNotEmpty
+                                  ? description
+                                  : 'No description available',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Color(0xFF9C7649),
+                              style: TextStyle(
+                                color: description.isNotEmpty
+                                    ? const Color(0xFF9C7649)
+                                    : const Color(0xFF9C7649).withOpacity(0.6),
                                 fontSize: 14,
+                                fontStyle: description.isNotEmpty
+                                    ? FontStyle.normal
+                                    : FontStyle.italic,
                                 fontFamily: 'Plus Jakarta Sans',
                               ),
                             ),
-                          ],
+                          ),
                         ],
                       ),
                     ],
@@ -351,7 +490,44 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                     ),
                   ),
                 ),
-                _infoRow(Icons.location_on, 'Home Location', address),
+                _infoRow(Icons.location_on, 'Home Location', homeLocation),
+
+                // Description section
+                if (description.isNotEmpty) ...[
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Text(
+                      'About This Pet',
+                      style: TextStyle(
+                        color: Color(0xFF1C150D),
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Plus Jakarta Sans',
+                      ),
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4EEE7).withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFF4EEE7),
+                        width: 1,
+                      ),
+                    ),
+                    child: Text(
+                      description,
+                      style: const TextStyle(
+                        color: Color(0xFF1C150D),
+                        fontSize: 14,
+                        height: 1.5,
+                        fontFamily: 'Plus Jakarta Sans',
+                      ),
+                    ),
+                  ),
+                ],
 
                 // Pet Actions section (partial parity with My Pet screen)
                 const Padding(
@@ -367,147 +543,204 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                   ),
                 ),
 
-                // Edit Pet Profile item
+                // Show loading while checking ownership
+                if (_isCheckingOwnership)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CircularProgressIndicator(
+                        color: Color(0xFF9C7649),
+                      ),
+                    ),
+                  ),
+
+                // Show message for non-owners
+                if (!_isCheckingOwnership && !_isOwner)
+                  Container(
+                    margin:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4EEE7).withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFF4EEE7),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.info_outline,
+                          color: Color(0xFF9C7649),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Only the pet owner can edit pet details and change status.',
+                            style: TextStyle(
+                              color: Color(0xFF9C7649),
+                              fontSize: 14,
+                              fontFamily: 'Plus Jakarta Sans',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Edit Pet Profile item - only show for owners
+                if (_isOwner)
+                  GestureDetector(
+                    onTap: () {
+                      // Navigate to existing PetProfileScreen for editing (keeps original functionality)
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              PetProfileScreen(petId: widget.pet['_id']),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF4EEE7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.edit_outlined,
+                              color: Color(0xFF1C150D),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          const Expanded(
+                            child: Text(
+                              'Edit Pet Profile',
+                              style: TextStyle(
+                                color: Color(0xFF1C150D),
+                                fontSize: 16,
+                                fontFamily: 'Plus Jakarta Sans',
+                              ),
+                            ),
+                          ),
+                          const Icon(Icons.arrow_forward_ios,
+                              color: Color(0xFF9C7649), size: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // Report Lost button - only show for owners
+                if (_isOwner)
+                  GestureDetector(
+                    onTap: _markPetAsLost,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF4EEE7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.warning_amber_outlined,
+                              color: Colors.red,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          const Expanded(
+                            child: Text(
+                              'Report Lost',
+                              style: TextStyle(
+                                color: Colors.red,
+                                fontSize: 16,
+                                fontFamily: 'Plus Jakarta Sans',
+                              ),
+                            ),
+                          ),
+                          if (_isUpdatingStatus)
+                            const SizedBox(
+                                width: 16,
+                                child: CircularProgressIndicator(
+                                    color: Colors.red)),
+                          const Icon(Icons.arrow_forward_ios,
+                              color: Colors.red, size: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // Report Found button - only show for owners
+                if (_isOwner)
+                  GestureDetector(
+                    onTap: _markPetAsFound,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF4EEE7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.check_circle_outline,
+                              color: Colors.green,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          const Expanded(
+                            child: Text(
+                              'Report Found',
+                              style: TextStyle(
+                                color: Colors.green,
+                                fontSize: 16,
+                                fontFamily: 'Plus Jakarta Sans',
+                              ),
+                            ),
+                          ),
+                          if (_isUpdatingStatus)
+                            const SizedBox(
+                                width: 16,
+                                child: CircularProgressIndicator(
+                                    color: Colors.green)),
+                          const Icon(Icons.arrow_forward_ios,
+                              color: Colors.green, size: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // Pet Photos - navigate to photos screen
                 GestureDetector(
                   onTap: () {
-                    // Navigate to existing PetProfileScreen for editing (keeps original functionality)
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) =>
-                            PetProfileScreen(petId: widget.pet['_id']),
+                        builder: (context) => PetPhotosScreen(
+                          petId: widget.pet['_id'],
+                          petName: widget.pet['petName'] ?? 'Pet',
+                        ),
                       ),
                     );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF4EEE7),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.edit_outlined,
-                            color: Color(0xFF1C150D),
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        const Expanded(
-                          child: Text(
-                            'Edit Pet Profile',
-                            style: TextStyle(
-                              color: Color(0xFF1C150D),
-                              fontSize: 16,
-                              fontFamily: 'Plus Jakarta Sans',
-                            ),
-                          ),
-                        ),
-                        const Icon(Icons.arrow_forward_ios,
-                            color: Color(0xFF9C7649), size: 16),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Report Lost button
-                GestureDetector(
-                  onTap: _markPetAsLost,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF4EEE7),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.warning_amber_outlined,
-                            color: Colors.red,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        const Expanded(
-                          child: Text(
-                            'Report Lost',
-                            style: TextStyle(
-                              color: Colors.red,
-                              fontSize: 16,
-                              fontFamily: 'Plus Jakarta Sans',
-                            ),
-                          ),
-                        ),
-                        if (_isUpdatingStatus)
-                          const SizedBox(
-                              width: 16,
-                              child:
-                                  CircularProgressIndicator(color: Colors.red)),
-                        const Icon(Icons.arrow_forward_ios,
-                            color: Colors.red, size: 16),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Report Found button
-                GestureDetector(
-                  onTap: _markPetAsFound,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF4EEE7),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.check_circle_outline,
-                            color: Colors.green,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        const Expanded(
-                          child: Text(
-                            'Report Found',
-                            style: TextStyle(
-                              color: Colors.green,
-                              fontSize: 16,
-                              fontFamily: 'Plus Jakarta Sans',
-                            ),
-                          ),
-                        ),
-                        if (_isUpdatingStatus)
-                          const SizedBox(
-                              width: 16,
-                              child: CircularProgressIndicator(
-                                  color: Colors.green)),
-                        const Icon(Icons.arrow_forward_ios,
-                            color: Colors.green, size: 16),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Pet Photos (UI only, keep consistent with My Pet)
-                GestureDetector(
-                  onTap: () {
-                    // You can wire this to your photos viewer if you have one.
-                    // For now keep it as a placeholder to match the My Pet screen UI.
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(

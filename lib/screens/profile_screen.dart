@@ -426,68 +426,68 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
 
                             // Posts section
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                              child: Text(
-                                'Posts',
-                                style: TextStyle(
-                                  color: Color(0xFF1C150D),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Plus Jakarta Sans',
-                                ),
-                              ),
-                            ),
+                            // const Padding(
+                            //   padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                            //   child: Text(
+                            //     'Posts',
+                            //     style: TextStyle(
+                            //       color: Color(0xFF1C150D),
+                            //       fontSize: 18,
+                            //       fontWeight: FontWeight.bold,
+                            //       fontFamily: 'Plus Jakarta Sans',
+                            //     ),
+                            //   ),
+                            // ),
 
                             // My Posts item
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF4EEE7),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Icon(
-                                      Icons.description_outlined,
-                                      color: Color(0xFF1C150D),
-                                      size: 24,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  const Expanded(
-                                    child: Text(
-                                      'My Posts',
-                                      style: TextStyle(
-                                        color: Color(0xFF1C150D),
-                                        fontSize: 16,
-                                        fontFamily: 'Plus Jakarta Sans',
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            // Container(
+                            //   padding: const EdgeInsets.symmetric(
+                            //     horizontal: 16,
+                            //     vertical: 8,
+                            //   ),
+                            //   child: Row(
+                            //     children: [
+                            //       Container(
+                            //         width: 40,
+                            //         height: 40,
+                            //         decoration: BoxDecoration(
+                            //           color: const Color(0xFFF4EEE7),
+                            //           borderRadius: BorderRadius.circular(8),
+                            //         ),
+                            //         child: const Icon(
+                            //           Icons.description_outlined,
+                            //           color: Color(0xFF1C150D),
+                            //           size: 24,
+                            //         ),
+                            //       ),
+                            //       const SizedBox(width: 16),
+                            //       const Expanded(
+                            //         child: Text(
+                            //           'My Posts',
+                            //           style: TextStyle(
+                            //             color: Color(0xFF1C150D),
+                            //             fontSize: 16,
+                            //             fontFamily: 'Plus Jakarta Sans',
+                            //           ),
+                            //         ),
+                            //       ),
+                            //     ],
+                            //   ),
+                            // ),
 
                             // Settings section
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                              child: Text(
-                                'Settings',
-                                style: TextStyle(
-                                  color: Color(0xFF1C150D),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Plus Jakarta Sans',
-                                ),
-                              ),
-                            ),
+                            // const Padding(
+                            //   padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                            //   child: Text(
+                            //     'Settings',
+                            //     style: TextStyle(
+                            //       color: Color(0xFF1C150D),
+                            //       fontSize: 18,
+                            //       fontWeight: FontWeight.bold,
+                            //       fontFamily: 'Plus Jakarta Sans',
+                            //     ),
+                            //   ),
+                            // ),
 
                             // Notifications item
                             // Container(
@@ -562,57 +562,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             // ),
 
                             // Camera Test item
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 48,
-                                    height: 48,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF4EEE7),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Icon(
-                                      Icons.camera_alt_outlined,
-                                      color: Color(0xFF1C150D),
-                                      size: 24,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  const Expanded(
-                                    child: Text(
-                                      'Camera Test',
-                                      style: TextStyle(
-                                        color: Color(0xFF1C150D),
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                        fontFamily: 'Plus Jakarta Sans',
-                                      ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const CameraTestScreen(),
-                                        ),
-                                      );
-                                    },
-                                    icon: const Icon(
-                                      Icons.arrow_forward_ios,
-                                      color: Color(0xFF9C7649),
-                                      size: 16,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            // Container(
+                            //   padding: const EdgeInsets.symmetric(
+                            //     horizontal: 16,
+                            //     vertical: 8,
+                            //   ),
+                            //   child: Row(
+                            //     children: [
+                            //       Container(
+                            //         width: 48,
+                            //         height: 48,
+                            //         decoration: BoxDecoration(
+                            //           color: const Color(0xFFF4EEE7),
+                            //           borderRadius: BorderRadius.circular(8),
+                            //         ),
+                            //         child: const Icon(
+                            //           Icons.camera_alt_outlined,
+                            //           color: Color(0xFF1C150D),
+                            //           size: 24,
+                            //         ),
+                            //       ),
+                            //       const SizedBox(width: 16),
+                            //       const Expanded(
+                            //         child: Text(
+                            //           'Camera Test',
+                            //           style: TextStyle(
+                            //             color: Color(0xFF1C150D),
+                            //             fontSize: 16,
+                            //             fontWeight: FontWeight.w500,
+                            //             fontFamily: 'Plus Jakarta Sans',
+                            //           ),
+                            //         ),
+                            //       ),
+                            //       IconButton(
+                            //         onPressed: () {
+                            //           Navigator.push(
+                            //             context,
+                            //             MaterialPageRoute(
+                            //               builder: (context) =>
+                            //                   const CameraTestScreen(),
+                            //             ),
+                            //           );
+                            //         },
+                            //         icon: const Icon(
+                            //           Icons.arrow_forward_ios,
+                            //           color: Color(0xFF9C7649),
+                            //           size: 16,
+                            //         ),
+                            //       ),
+                            //     ],
+                            //   ),
+                            // ),
 
                             SwitchListTile(
                               title: const Text(

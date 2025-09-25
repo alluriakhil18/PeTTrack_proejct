@@ -50,6 +50,13 @@ const petSchema = new mongoose.Schema({
     maxlength: [200, 'Home location cannot exceed 200 characters']
   },
   
+  description: {
+    type: String,
+    trim: true,
+    maxlength: [500, 'Description cannot exceed 500 characters'],
+    default: ''
+  },
+  
   // Images (Firebase URLs)
   profileImage: {
     type: String,

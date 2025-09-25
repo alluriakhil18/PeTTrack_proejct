@@ -7,7 +7,6 @@ import 'home_screen.dart';
 import 'post_lost_pet_screen.dart';
 import 'post_found_pet_screen.dart';
 import 'profile_screen.dart'; // Added import for ProfileScreen
-import 'package:image_picker/image_picker.dart';
 import '../services/pet_service.dart';
 import '../services/user_service.dart';
 import '../services/image_service.dart';
@@ -32,6 +31,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   // Text controllers for form fields
   final TextEditingController _petNameController = TextEditingController();
   final TextEditingController _homeLocationController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
 
   // State variables for dropdowns
   String? _selectedPetType;
@@ -41,9 +41,9 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   int _bottomNavIndex = 3; // Profile is selected (index 3, not 4)
 
   // Image & saving state
-  final ImagePicker _picker = ImagePicker();
   final ImageService _imageService = ImageService();
-  File? _selectedImage;
+  final List<File> _selectedImages = [];
+  File? _profileImage; // Main profile image (first image becomes profile)
   bool _isSaving = false;
   bool _isLoading = false;
   Map<String, dynamic>? _existingPetData;
@@ -81,6 +81,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           _existingPetData = pet;
           _petNameController.text = pet['petName'] ?? '';
           _homeLocationController.text = pet['homeLocation'] ?? '';
+          _descriptionController.text = pet['description'] ?? '';
           _selectedPetType = pet['petType'];
           _selectedBreed = pet['breed'];
           _selectedColor = pet['color'];
@@ -142,6 +143,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   void dispose() {
     _petNameController.dispose();
     _homeLocationController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -209,7 +211,9 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                                 child: Stack(
                                   children: [
                                     // Placeholder or selected pet image
-                                    _selectedImage == null
+                                    _profileImage == null &&
+                                            _existingPetData?['profileImage'] ==
+                                                null
                                         ? Container(
                                             width: double.infinity,
                                             height: double.infinity,
@@ -220,12 +224,33 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                                               color: secondaryTextColor,
                                             ),
                                           )
-                                        : Image.file(
-                                            File(_selectedImage!.path),
-                                            width: double.infinity,
-                                            height: double.infinity,
-                                            fit: BoxFit.cover,
-                                          ),
+                                        : _profileImage != null
+                                            ? Image.file(
+                                                _profileImage!,
+                                                width: double.infinity,
+                                                height: double.infinity,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : Image.network(
+                                                _existingPetData![
+                                                    'profileImage'],
+                                                width: double.infinity,
+                                                height: double.infinity,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (context, error,
+                                                    stackTrace) {
+                                                  return Container(
+                                                    width: double.infinity,
+                                                    height: double.infinity,
+                                                    color: inputBgColor,
+                                                    child: const Icon(
+                                                      Icons.pets,
+                                                      size: 48,
+                                                      color: secondaryTextColor,
+                                                    ),
+                                                  );
+                                                },
+                                              ),
                                     // Camera overlay
                                     Positioned(
                                       bottom: 0,
@@ -255,8 +280,16 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                                 final File? picked =
                                     await _showImagePickerDialog(context);
                                 if (picked != null) {
+                                  if (_selectedImages.length >= 5) {
+                                    _showErrorSnackBar(
+                                        'Maximum 5 photos allowed per pet');
+                                    return;
+                                  }
                                   setState(() {
-                                    _selectedImage = picked;
+                                    _selectedImages.add(picked);
+                                    if (_profileImage == null) {
+                                      _profileImage = picked;
+                                    }
                                   });
                                 }
                               },
@@ -355,6 +388,14 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                         hint: 'Enter your home address',
                         controller: _homeLocationController,
                       ),
+
+                      _buildDescriptionField(
+                        label: 'Pet Description',
+                        hint:
+                            'Tell us about your pet\'s personality, habits, or any special characteristics...',
+                        controller: _descriptionController,
+                      ),
+
                       _buildPhotoUploader(),
 
                       const SizedBox(height: 32),
@@ -467,21 +508,158 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Add photos of your pet to help identify them.',
+              'Add photos of your pet to help identify them (maximum 5 photos).',
               textAlign: TextAlign.center,
               style: TextStyle(color: primaryTextColor, fontSize: 14),
             ),
             const SizedBox(height: 16),
             ImagePickerWidget(
-              onImageSelected: (dynamic image) {
+              onImagesSelected: (List<File> images) {
+                print(
+                    'PetProfileScreen: onImagesSelected called with ${images.length} images');
+
+                // Check if adding these images would exceed the 5-photo limit
+                if (_selectedImages.length + images.length > 5) {
+                  final availableSlots = 5 - _selectedImages.length;
+                  _showErrorSnackBar(
+                      'Cannot add ${images.length} photos. Only $availableSlots slots remaining (maximum 5 photos per pet)');
+                  return;
+                }
+
                 setState(() {
-                  _selectedImage = image;
+                  _selectedImages.addAll(images);
+                  // First image becomes the profile image
+                  if (_profileImage == null && _selectedImages.isNotEmpty) {
+                    _profileImage = _selectedImages.first;
+                  }
                 });
+
+                print('PetProfileScreen: Added ${images.length} images');
+                print(
+                    'PetProfileScreen: Total _selectedImages count: ${_selectedImages.length}');
+                for (int i = 0; i < images.length; i++) {
+                  print(
+                      'PetProfileScreen: Image ${i + 1}: ${images[i].path}, Size: ${images[i].lengthSync()} bytes');
+                }
               },
-              title: 'Upload Photo',
-              subtitle: 'Add a photo of your pet',
-              allowMultiple: false,
+              title: 'Upload Photos (${_selectedImages.length}/5)',
+              subtitle:
+                  'Add photos of your pet - ${5 - _selectedImages.length} slots remaining',
+              allowMultiple: true,
+              maxImages: 5 - _selectedImages.length,
             ),
+            // Show image previews if selected
+            if (_selectedImages.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _selectedImages.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final file = entry.value;
+                  final isProfileImage = index == 0; // First image is profile
+                  return Stack(
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: isProfileImage
+                              ? Border.all(color: Colors.blue, width: 2)
+                              : Border.all(
+                                  color: secondaryTextColor.withOpacity(0.3),
+                                  width: 1,
+                                ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Image.file(
+                            file,
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                width: 80,
+                                height: 80,
+                                color: inputBgColor,
+                                child: const Icon(
+                                  Icons.error_outline,
+                                  color: secondaryTextColor,
+                                  size: 32,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      // Profile badge
+                      if (isProfileImage)
+                        Positioned(
+                          bottom: 2,
+                          left: 2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.blue,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              'Profile',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      // Remove button
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedImages.removeAt(index);
+                              // Update profile image if removed
+                              if (index == 0 && _selectedImages.isNotEmpty) {
+                                _profileImage = _selectedImages.first;
+                              } else if (_selectedImages.isEmpty) {
+                                _profileImage = null;
+                              }
+                            });
+                          },
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            decoration: const BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close,
+                              color: Colors.white,
+                              size: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'First image will be used as profile picture',
+                style: TextStyle(
+                  color: secondaryTextColor.withOpacity(0.7),
+                  fontSize: 12,
+                  fontFamily: 'Plus Jakarta Sans',
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ],
         ),
       ),
@@ -593,7 +771,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
       }
 
       String? ownerId = await _userService.getUserId();
+      print('=== PetProfileScreen: PET CREATION/UPDATE ===');
       print('PetProfileScreen: Using ownerId: $ownerId');
+      print('PetProfileScreen: Pet Name: ${_petNameController.text.trim()}');
+      print('PetProfileScreen: Is Update: ${widget.petId != null}');
 
       if (ownerId == null) {
         _showErrorSnackBar(
@@ -611,24 +792,47 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           gender: _selectedGender!,
           color: _selectedColor ?? 'Other',
           homeLocation: _homeLocationController.text.trim(),
+          description: _descriptionController.text.trim(),
           ownerId: ownerId,
-          profileImageFile:
-              _selectedImage != null ? File(_selectedImage!.path) : null,
+          profileImageFile: _profileImage,
         );
+
+        // Upload additional photos if any (excluding the first one which is profile)
+        if (_selectedImages.length > 1) {
+          final additionalPhotos =
+              _selectedImages.sublist(1); // Skip first image
+          await _petService.uploadAdditionalPhotos(
+            petId: widget.petId!,
+            files: additionalPhotos,
+          );
+        }
+
         _showSuccessSnackBar('Pet profile updated successfully!');
       } else {
         // Create new pet
-        await _petService.createPet(
+        final created = await _petService.createPet(
           petName: _petNameController.text.trim(),
           petType: _selectedPetType!,
           breed: _selectedBreed ?? 'Mixed Breed',
           gender: _selectedGender!,
           color: _selectedColor ?? 'Other',
           homeLocation: _homeLocationController.text.trim(),
+          description: _descriptionController.text.trim(),
           ownerId: ownerId,
-          profileImageFile:
-              _selectedImage != null ? File(_selectedImage!.path) : null,
+          profileImageFile: _profileImage,
         );
+
+        // Upload additional photos if any (excluding the first one which is profile)
+        if (_selectedImages.length > 1) {
+          final petId = (created['data'] as Map)['_id'] as String;
+          final additionalPhotos =
+              _selectedImages.sublist(1); // Skip first image
+          await _petService.uploadAdditionalPhotos(
+            petId: petId,
+            files: additionalPhotos,
+          );
+        }
+
         _showSuccessSnackBar('Pet profile created successfully!');
       }
 
@@ -700,6 +904,58 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 14,
+              ),
+            ),
+            style: const TextStyle(color: primaryTextColor, fontSize: 16),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Reusable description field widget (multiline)
+  Widget _buildDescriptionField({
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: primaryTextColor,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: controller,
+            maxLines: 4,
+            maxLength: 500,
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: const TextStyle(
+                color: secondaryTextColor,
+                fontSize: 14,
+              ),
+              filled: true,
+              fillColor: inputBgColor,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.0),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              counterStyle: const TextStyle(
+                color: secondaryTextColor,
+                fontSize: 12,
               ),
             ),
             style: const TextStyle(color: primaryTextColor, fontSize: 16),

@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../services/image_service.dart';
 
 class ImagePickerWidget extends StatelessWidget {
-  final Function(File) onImageSelected;
+  final Function(List<File>)
+      onImagesSelected; // Changed to handle multiple files
   final String title;
   final String? subtitle;
   final bool allowMultiple;
@@ -16,7 +17,7 @@ class ImagePickerWidget extends StatelessWidget {
 
   const ImagePickerWidget({
     Key? key,
-    required this.onImageSelected,
+    required this.onImagesSelected, // Updated parameter name
     this.title = 'Select Image',
     this.subtitle,
     this.allowMultiple = false,
@@ -34,13 +35,18 @@ class ImagePickerWidget extends StatelessWidget {
     final Color bgColor = backgroundColor ?? const Color(0xFFF4EEE7);
     final Color txtColor = textColor ?? const Color(0xFF1C150D);
 
+    // Check if photo limit is reached
+    final bool isLimitReached = maxImages <= 0;
+
     return GestureDetector(
-      onTap: () => _showImagePickerDialog(context, imageService),
+      onTap: isLimitReached
+          ? null
+          : () => _showImagePickerDialog(context, imageService),
       child: Container(
         width: width ?? double.infinity,
         height: height ?? 120,
         decoration: BoxDecoration(
-          color: bgColor,
+          color: isLimitReached ? bgColor.withOpacity(0.5) : bgColor,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: const Color(0xFF9C7649).withOpacity(0.3),
@@ -51,15 +57,17 @@ class ImagePickerWidget extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              icon ?? Icons.add_a_photo_outlined,
+              isLimitReached
+                  ? Icons.photo_library
+                  : (icon ?? Icons.add_a_photo_outlined),
               size: 32,
-              color: txtColor,
+              color: isLimitReached ? txtColor.withOpacity(0.5) : txtColor,
             ),
             const SizedBox(height: 8),
             Text(
-              title,
+              isLimitReached ? 'Photo Limit Reached' : title,
               style: TextStyle(
-                color: txtColor,
+                color: isLimitReached ? txtColor.withOpacity(0.5) : txtColor,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
                 fontFamily: 'Plus Jakarta Sans',
@@ -68,9 +76,11 @@ class ImagePickerWidget extends StatelessWidget {
             if (subtitle != null) ...[
               const SizedBox(height: 4),
               Text(
-                subtitle!,
+                isLimitReached ? 'Maximum 5 photos per pet' : subtitle!,
                 style: TextStyle(
-                  color: txtColor.withOpacity(0.7),
+                  color: isLimitReached
+                      ? txtColor.withOpacity(0.4)
+                      : txtColor.withOpacity(0.7),
                   fontSize: 12,
                   fontFamily: 'Plus Jakarta Sans',
                 ),
@@ -156,70 +166,63 @@ class ImagePickerWidget extends StatelessWidget {
                           print(
                               'ImagePickerWidget: Firebase URL: $firebaseUrl');
 
-                          if (image != null) {
+                          print(
+                              'ImagePickerWidget: Showing confirmation dialog');
+                          print('ImagePickerWidget: Image path: ${image.path}');
+                          print(
+                              'ImagePickerWidget: Image exists: ${await image.exists()}');
+
+                          // Show confirmation dialog for camera photo
+                          final bool? shouldUseImage =
+                              await _showCameraConfirmationDialog(
+                                  context, image);
+                          print(
+                              'ImagePickerWidget: User choice: $shouldUseImage');
+                          if (shouldUseImage == true) {
                             print(
-                                'ImagePickerWidget: Showing confirmation dialog');
+                                'ImagePickerWidget: Calling onImageSelected with: ${image.path}');
                             print(
-                                'ImagePickerWidget: Image path: ${image.path}');
+                                'ImagePickerWidget: Image still exists: ${await image.exists()}');
+
+                            // Add a small delay to ensure the file is fully written
+                            await Future.delayed(
+                                const Duration(milliseconds: 500));
+
+                            // Check again if the file still exists
+                            final bool stillExists = await image.exists();
                             print(
-                                'ImagePickerWidget: Image exists: ${await image.exists()}');
+                                'ImagePickerWidget: Image still exists after delay: $stillExists');
 
-                            // Show confirmation dialog for camera photo
-                            final bool? shouldUseImage =
-                                await _showCameraConfirmationDialog(
-                                    context, image);
-                            print(
-                                'ImagePickerWidget: User choice: $shouldUseImage');
-                            if (shouldUseImage == true) {
-                              print(
-                                  'ImagePickerWidget: Calling onImageSelected with: ${image.path}');
-                              print(
-                                  'ImagePickerWidget: Image still exists: ${await image.exists()}');
+                            if (stillExists) {
+                              // Pass camera image as list to the callback
+                              onImagesSelected([image]);
 
-                              // Add a small delay to ensure the file is fully written
-                              await Future.delayed(
-                                  const Duration(milliseconds: 500));
-
-                              // Check again if the file still exists
-                              final bool stillExists = await image.exists();
-                              print(
-                                  'ImagePickerWidget: Image still exists after delay: $stillExists');
-
-                              if (stillExists) {
-                                // Pass both the file and Firebase URL to the callback
-                                onImageSelected(image);
-
-                                // Show success message if Firebase upload was successful
-                                if (firebaseUrl != null && context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                          'Photo uploaded to cloud storage successfully!'),
-                                      backgroundColor: Colors.green,
-                                    ),
-                                  );
-                                }
-                              } else {
-                                print(
-                                    'ImagePickerWidget: ERROR - Image was deleted before upload!');
-                                // Show error message to user
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                          'Error: Photo was not saved properly. Please try again.'),
-                                      backgroundColor: Colors.red,
-                                    ),
-                                  );
-                                }
+                              // Show success message if Firebase upload was successful
+                              if (firebaseUrl != null && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        'Photo uploaded to cloud storage successfully!'),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
                               }
                             } else {
                               print(
-                                  'ImagePickerWidget: User rejected the photo');
+                                  'ImagePickerWidget: ERROR - Image was deleted before upload!');
+                              // Show error message to user
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        'Error: Photo was not saved properly. Please try again.'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
                             }
                           } else {
-                            print(
-                                'ImagePickerWidget: No image selected from camera');
+                            print('ImagePickerWidget: User rejected the photo');
                           }
                         } else {
                           print('ImagePickerWidget: Camera operation failed');
@@ -242,16 +245,22 @@ class ImagePickerWidget extends StatelessWidget {
                         if (allowMultiple) {
                           final List<File> images =
                               await imageService.pickMultipleImagesFromGallery(
-                            maxImages: maxImages,
+                            maxImages: maxImages > 0 ? maxImages : 5,
                           );
-                          for (final File image in images) {
-                            onImageSelected(image);
+                          print(
+                              'ImagePickerWidget: Selected ${images.length} images from gallery');
+                          if (images.isNotEmpty) {
+                            // Call callback with all selected images at once
+                            onImagesSelected(images);
                           }
                         } else {
                           final File? image =
                               await imageService.pickImageFromGallery();
                           if (image != null) {
-                            onImageSelected(image);
+                            print(
+                                'ImagePickerWidget: Processing single gallery image: ${image.path}');
+                            // Call callback with single image as a list
+                            onImagesSelected([image]);
                           }
                         }
                       },
