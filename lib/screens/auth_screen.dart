@@ -453,7 +453,6 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: () {
-                          // TODO: Implement forgot password
                           _showMessage(
                               'Forgot password functionality to be implemented');
                         },

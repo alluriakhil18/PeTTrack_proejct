@@ -6,9 +6,9 @@
 import 'package:flutter/material.dart';
 import 'pet_profile_screen.dart';
 import 'pet_photos_screen.dart';
+import 'report_found_pet_screen.dart';
 import '../services/pet_service.dart';
 import '../services/user_service.dart';
-import '../services/session_service.dart';
 import '../widgets/custom_notifications.dart';
 
 class PetDetailsScreen extends StatelessWidget {
@@ -42,7 +42,6 @@ class PetDetailsWidget extends StatefulWidget {
 class _PetDetailsWidgetState extends State<PetDetailsWidget> {
   final PetService _petService = PetService();
   final UserService _userService = UserService();
-  final SessionService _sessionService = SessionService();
   bool _isUpdatingStatus = false;
   bool _isOwner = false;
   bool _isCheckingOwnership = true;
@@ -55,101 +54,50 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
 
   Future<void> _checkOwnership() async {
     try {
-      print('=== PetDetailsScreen: OWNERSHIP CHECK START ===');
-      print('PetDetailsScreen: Pet ID: ${widget.pet['_id']}');
-      print('PetDetailsScreen: Pet Name: ${widget.pet['petName']}');
-      print(
-          'PetDetailsScreen: Registration Type: ${widget.pet['registrationType']}');
-
       // Ensure we have a valid backend session first
       final hasValidSession = await _userService.hasValidBackendSession();
-      print('PetDetailsScreen: Has valid backend session: $hasValidSession');
 
       if (!hasValidSession) {
-        print(
-            'PetDetailsScreen: No valid session, attempting to establish one...');
         // Try to force refresh the session
-        final sessionRefreshed =
-            await _userService.forceRefreshBackendSession();
-        print('PetDetailsScreen: Session refresh result: $sessionRefreshed');
+        await _userService.forceRefreshBackendSession();
       }
 
-      // Get current user ID using multiple methods for comparison
-      final currentUserId1 = await _userService.getUserId();
-      final currentUserId2 = await _sessionService.getBackendUserId();
-
-      print(
-          'PetDetailsScreen: UserService.getUserId() returned: "$currentUserId1"');
-      print(
-          'PetDetailsScreen: SessionService.getBackendUserId() returned: "$currentUserId2"');
-
-      // Use the UserService method as it has more robust session handling
-      final currentUserId = currentUserId1;
-
-      if (currentUserId1 != currentUserId2) {
-        print(
-            'PetDetailsScreen: ⚠️  WARNING - UserService and SessionService returned different user IDs!');
-        print(
-            'PetDetailsScreen: This might indicate a session synchronization issue');
-      }
+      // Get current user ID
+      final currentUserId = await _userService.getUserId();
 
       // Get pet owner ID and handle different data formats
       final ownerData = widget.pet['ownerId'];
-      print('PetDetailsScreen: Raw owner data: $ownerData');
-      print('PetDetailsScreen: Owner data type: ${ownerData.runtimeType}');
 
       String? actualPetOwnerId;
       if (ownerData is String) {
         actualPetOwnerId = ownerData;
       } else if (ownerData is Map && ownerData['_id'] != null) {
         actualPetOwnerId = ownerData['_id'] as String?;
-        print(
-            'PetDetailsScreen: Extracted _id from populated owner: "$actualPetOwnerId"');
       } else {
         actualPetOwnerId = widget.pet['ownerId'] as String?;
       }
-
-      print('PetDetailsScreen: Final pet owner ID: "$actualPetOwnerId"');
 
       // Perform ownership check
       final isOwner = currentUserId != null &&
           actualPetOwnerId != null &&
           currentUserId == actualPetOwnerId;
 
-      print('PetDetailsScreen: Current user ID: "$currentUserId"');
-      print('PetDetailsScreen: Pet owner ID: "$actualPetOwnerId"');
-      print(
-          'PetDetailsScreen: IDs match: ${currentUserId == actualPetOwnerId}');
-      print('PetDetailsScreen: Is owner result: $isOwner');
-
-      // Special handling for debugging registered pets
+      // Special handling for registered pets
       if (widget.pet['registrationType'] == 'registered') {
-        print(
-            'PetDetailsScreen: This is a REGISTERED pet - should have proper ownership');
         if (!isOwner) {
-          print(
-              'PetDetailsScreen: ⚠️  WARNING - Registered pet but user is not detected as owner!');
-          print(
-              'PetDetailsScreen: This suggests a session/user ID mismatch issue');
-
           // Try to refresh and check again
-          print('PetDetailsScreen: Attempting session refresh and retry...');
           await _userService.forceRefreshBackendSession();
           final retryUserId = await _userService.getUserId();
-          print(
-              'PetDetailsScreen: After session refresh, user ID: "$retryUserId"');
 
           final retryIsOwner = retryUserId != null &&
               actualPetOwnerId != null &&
               retryUserId == actualPetOwnerId;
-          print('PetDetailsScreen: After retry, is owner: $retryIsOwner');
 
           setState(() {
             _isOwner = retryIsOwner;
             _isCheckingOwnership = false;
           });
 
-          print('=== PetDetailsScreen: OWNERSHIP CHECK END (RETRY) ===');
           return;
         }
       }
@@ -158,11 +106,7 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
         _isOwner = isOwner;
         _isCheckingOwnership = false;
       });
-
-      print('=== PetDetailsScreen: OWNERSHIP CHECK END ===');
-    } catch (e, stackTrace) {
-      print('PetDetailsScreen: ❌ ERROR checking ownership: $e');
-      print('PetDetailsScreen: Stack trace: $stackTrace');
+    } catch (e) {
       setState(() {
         _isOwner = false;
         _isCheckingOwnership = false;
@@ -319,6 +263,7 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
     final homeLocation =
         widget.pet['homeLocation'] ?? 'No home location provided';
     final isLost = widget.pet['isLost'] == true;
+    final isFound = widget.pet['isFound'] == true;
 
     return Column(
       children: [
@@ -684,10 +629,29 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                     ),
                   ),
 
-                // Report Found button - only show for owners
-                if (_isOwner)
+                // Report Found button - show only for lost pets (not found pets)
+                if (isLost && !isFound)
                   GestureDetector(
-                    onTap: _markPetAsFound,
+                    onTap: () {
+                      // Check if current user is the pet owner
+                      if (_isOwner) {
+                        // Owner can mark their pet as found directly
+                        _markPetAsFound();
+                      } else {
+                        // Non-owner needs to fill out report form
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ReportFoundPetScreen(
+                              petId: widget.pet['_id'],
+                              petName: widget.pet['petName'] ?? 'Pet',
+                              petData: widget
+                                  .pet, // ✅ Pass complete pet data including photos
+                            ),
+                          ),
+                        );
+                      }
+                    },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 12),
@@ -707,21 +671,16 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                             ),
                           ),
                           const SizedBox(width: 16),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Report Found',
-                              style: TextStyle(
+                              _isOwner ? 'Mark as Found' : 'Report Found',
+                              style: const TextStyle(
                                 color: Colors.green,
                                 fontSize: 16,
                                 fontFamily: 'Plus Jakarta Sans',
                               ),
                             ),
                           ),
-                          if (_isUpdatingStatus)
-                            const SizedBox(
-                                width: 16,
-                                child: CircularProgressIndicator(
-                                    color: Colors.green)),
                           const Icon(Icons.arrow_forward_ios,
                               color: Colors.green, size: 16),
                         ],

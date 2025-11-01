@@ -440,4 +440,141 @@ class PetService {
       return 0;
     }
   }
+
+  // Upload photos for found pet reports
+  Future<List<String>> uploadFoundPetPhotos({
+    required List<File> files,
+    Function(int, double)? onProgress,
+  }) async {
+    if (files.isEmpty) return [];
+
+    print('PetService: Starting upload of ${files.length} found pet photos');
+    print('PetService: Backend URL: $_backendUrl');
+
+    // Test backend connectivity first
+    try {
+      final testResponse = await http.get(
+        Uri.parse('$_backendUrl/health'),
+        headers: {'Content-Type': 'application/json'},
+      ).timeout(const Duration(seconds: 5));
+
+      print('PetService: Backend health check status: ${testResponse.statusCode}');
+      if (testResponse.statusCode != 200) {
+        throw Exception(
+            'Backend is not responding properly. Status: ${testResponse.statusCode}');
+      }
+    } catch (e) {
+      print('PetService: Backend connectivity test failed: $e');
+      throw Exception(
+          'Cannot connect to backend server. Please check your network connection and ensure the backend is running.');
+    }
+
+    List<String> photoUrls = [];
+
+    // Upload photos in parallel using multiple requests
+    final List<Future<String>> uploadFutures = files.asMap().entries.map((entry) async {
+      final int index = entry.key;
+      final File file = entry.value;
+
+      try {
+        print('PetService: Starting upload for found pet photo ${index + 1}: ${file.path}');
+        print('PetService: File exists: ${await file.exists()}');
+        print('PetService: File size: ${await file.length()} bytes');
+
+        // Verify file is readable
+        try {
+          final bytes = await file.readAsBytes();
+          print('PetService: File can be read, actual bytes: ${bytes.length}');
+          if (bytes.isEmpty) {
+            print('PetService: ERROR - File is empty!');
+            throw Exception('File is empty');
+          }
+        } catch (e) {
+          print('PetService: ERROR - Cannot read file: $e');
+          throw Exception('Cannot read file: $e');
+        }
+
+        final request = http.MultipartRequest(
+            'POST', Uri.parse('$_backendUrl/api/found-pets/upload-photos'));
+
+        // Get file extension to determine MIME type
+        final String extension = file.path.split('.').last.toLowerCase();
+        String mimeType = 'image/jpeg'; // default
+
+        switch (extension) {
+          case 'png':
+            mimeType = 'image/png';
+            break;
+          case 'gif':
+            mimeType = 'image/gif';
+            break;
+          case 'webp':
+            mimeType = 'image/webp';
+            break;
+          case 'jpg':
+          case 'jpeg':
+          default:
+            mimeType = 'image/jpeg';
+            break;
+        }
+
+        print('PetService: Using MIME type: $mimeType for file: ${file.path}');
+
+        request.files.add(await http.MultipartFile.fromPath(
+          'photos',
+          file.path,
+          contentType: MediaType.parse(mimeType),
+        ));
+
+        final streamed = await request.send().timeout(const Duration(seconds: 30));
+        final res = await http.Response.fromStream(streamed);
+
+        print('PetService: Upload response status: ${res.statusCode}');
+        print('PetService: Upload response body: ${res.body}');
+
+        if (res.statusCode != 200) {
+          throw Exception('Upload found pet photo failed: ${res.body}');
+        }
+
+        final responseData = jsonDecode(res.body) as Map<String, dynamic>;
+        final photoUrl = responseData['photoUrl'] as String;
+        
+        print('PetService: Successfully uploaded found pet photo ${index + 1}/${files.length}, URL: $photoUrl');
+        if (onProgress != null) {
+          onProgress(index, 1.0); // 100% progress for this photo
+        }
+        
+        return photoUrl;
+      } catch (e) {
+        print('PetService: Error uploading found pet photo ${index + 1}: $e');
+        print('PetService: Error details: ${e.toString()}');
+        rethrow;
+      }
+    }).toList();
+
+    // Wait for all uploads to complete in parallel
+    photoUrls = await Future.wait(uploadFutures);
+    print('PetService: All found pet photos uploaded successfully, got ${photoUrls.length} URLs');
+    return photoUrls;
+  }
+
+  // Submit a found pet report
+  Future<Map<String, dynamic>> submitFoundPetReport(Map<String, dynamic> reportData) async {
+    print('PetService: Submitting found pet report: $reportData');
+    
+    final res = await http.post(
+      Uri.parse('$_backendUrl/api/found-pets/report'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(reportData),
+    );
+    
+    print('PetService: Found pet report response status: ${res.statusCode}');
+    print('PetService: Found pet report response body: ${res.body}');
+    
+    if (res.statusCode != 201) {
+      throw Exception('Failed to submit found pet report: ${res.body}');
+    }
+    
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
 }

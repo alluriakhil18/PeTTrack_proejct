@@ -489,8 +489,10 @@ class AuthService {
   static String getPhysicalDeviceIP() {
     // Replace this with your computer's actual IP address
     // You can find it by running 'ipconfig' on Windows
-    // return '192.168.110.45'; // Your computer's IP address //phone ip address
-    return '192.168.29.159'; // Your computer's IP address //phone ip address
+    return '172.19.218.45'; // Your computer's IP address //phone ip address
+    // return '192.168.29.159'; // Your computer's IP address //phone ip address
+    // return '192.168.210.45'; // Your computer's IP address //phone ip address
+    // return '192.168.29.159'; // Your computer's IP address //phone ip address
   }
 
   // Simple method to test if the app can reach the backend

@@ -84,8 +84,6 @@ class WelcomeScreen extends StatelessWidget {
                 height: 48,
                 child: ElevatedButton(
                   onPressed: () {
-                    // Handle get started action
-                    print('Get Started pressed');
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(

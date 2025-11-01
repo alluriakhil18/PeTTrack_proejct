@@ -10,7 +10,6 @@ import 'post_found_pet_screen.dart';
 import '../services/user_service.dart';
 import '../services/auth_service.dart';
 import 'welcome_screen.dart';
-import 'camera_test_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -555,59 +554,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             //             fontSize: 16,
                             //             fontFamily: 'Plus Jakarta Sans',
                             //           ),
-                            //         ),
-                            //       ),
-                            //     ],
-                            //   ),
-                            // ),
-
-                            // Camera Test item
-                            // Container(
-                            //   padding: const EdgeInsets.symmetric(
-                            //     horizontal: 16,
-                            //     vertical: 8,
-                            //   ),
-                            //   child: Row(
-                            //     children: [
-                            //       Container(
-                            //         width: 48,
-                            //         height: 48,
-                            //         decoration: BoxDecoration(
-                            //           color: const Color(0xFFF4EEE7),
-                            //           borderRadius: BorderRadius.circular(8),
-                            //         ),
-                            //         child: const Icon(
-                            //           Icons.camera_alt_outlined,
-                            //           color: Color(0xFF1C150D),
-                            //           size: 24,
-                            //         ),
-                            //       ),
-                            //       const SizedBox(width: 16),
-                            //       const Expanded(
-                            //         child: Text(
-                            //           'Camera Test',
-                            //           style: TextStyle(
-                            //             color: Color(0xFF1C150D),
-                            //             fontSize: 16,
-                            //             fontWeight: FontWeight.w500,
-                            //             fontFamily: 'Plus Jakarta Sans',
-                            //           ),
-                            //         ),
-                            //       ),
-                            //       IconButton(
-                            //         onPressed: () {
-                            //           Navigator.push(
-                            //             context,
-                            //             MaterialPageRoute(
-                            //               builder: (context) =>
-                            //                   const CameraTestScreen(),
-                            //             ),
-                            //           );
-                            //         },
-                            //         icon: const Icon(
-                            //           Icons.arrow_forward_ios,
-                            //           color: Color(0xFF9C7649),
-                            //           size: 16,
                             //         ),
                             //       ),
                             //     ],
