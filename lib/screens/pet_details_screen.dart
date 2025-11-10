@@ -20,7 +20,6 @@ class PetDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFCFAF8),
       body: SafeArea(
         child:
             PetDetailsWidget(pet: pet, onPetStatusChanged: onPetStatusChanged),
@@ -208,7 +207,8 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
     }
   }
 
-  Widget _infoRow(IconData icon, String label, String value) {
+  Widget _infoRow(
+      IconData icon, String label, String value, ColorScheme colorScheme) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
@@ -217,10 +217,10 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: const Color(0xFFF4EEE7),
+              color: colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: const Color(0xFF1C150D)),
+            child: Icon(icon, color: colorScheme.onSurface),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -228,16 +228,16 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: const TextStyle(
-                      color: Color(0xFF1C150D),
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Plus Jakarta Sans',
                     )),
                 const SizedBox(height: 4),
                 Text(value,
-                    style: const TextStyle(
-                      color: Color(0xFF9C7649),
+                    style: TextStyle(
+                      color: colorScheme.secondary,
                       fontSize: 14,
                       fontFamily: 'Plus Jakarta Sans',
                     )),
@@ -251,6 +251,7 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final name = widget.pet['petName'] ?? 'Unknown Pet';
     final profileImage = widget.pet['profileImage'] as String?;
     final petType = widget.pet['petType'] ?? 'Unknown';
@@ -280,15 +281,15 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                   decoration: const BoxDecoration(
                     color: Colors.transparent,
                   ),
-                  child: const Icon(Icons.arrow_back, color: Color(0xFF1C150D)),
+                  child: Icon(Icons.arrow_back, color: colorScheme.onSurface),
                 ),
               ),
-              const Expanded(
+              Expanded(
                 child: Center(
                   child: Text(
                     'Pet Details',
                     style: TextStyle(
-                      color: Color(0xFF1C150D),
+                      color: colorScheme.onSurface,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Plus Jakarta Sans',
@@ -321,9 +322,9 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                             height: 128,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: const Color(0xFFF4EEE7),
+                              color: colorScheme.surfaceContainerHighest,
                               border: Border.all(
-                                color: const Color(0xFFF4EEE7),
+                                color: colorScheme.surfaceContainerHighest,
                                 width: 2,
                               ),
                             ),
@@ -335,11 +336,12 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                                       width: 128,
                                       height: 128,
                                       errorBuilder: (context, error, stack) {
-                                      return const Icon(Icons.pets,
-                                          size: 56, color: Color(0xFF9C7649));
+                                      return Icon(Icons.pets,
+                                          size: 56,
+                                          color: colorScheme.secondary);
                                     })
-                                  : const Icon(Icons.pets,
-                                      size: 56, color: Color(0xFF9C7649)),
+                                  : Icon(Icons.pets,
+                                      size: 56, color: colorScheme.secondary),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -348,8 +350,8 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                             children: [
                               Text(
                                 name,
-                                style: const TextStyle(
-                                  color: Color(0xFF1C150D),
+                                style: TextStyle(
+                                  color: colorScheme.onSurface,
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
                                   fontFamily: 'Plus Jakarta Sans',
@@ -386,8 +388,8 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: description.isNotEmpty
-                                    ? const Color(0xFF9C7649)
-                                    : const Color(0xFF9C7649).withOpacity(0.6),
+                                    ? colorScheme.secondary
+                                    : colorScheme.secondary.withOpacity(0.6),
                                 fontSize: 14,
                                 fontStyle: description.isNotEmpty
                                     ? FontStyle.normal
@@ -403,12 +405,12 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                 ),
 
                 // Pet Information section
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Text(
                     'Pet Information',
                     style: TextStyle(
-                      color: Color(0xFF1C150D),
+                      color: colorScheme.onSurface,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Plus Jakarta Sans',
@@ -416,35 +418,36 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                   ),
                 ),
 
-                _infoRow(Icons.pets, 'Type', '$petType • $breed'),
-                _infoRow(Icons.palette_outlined, 'Color', color),
+                _infoRow(Icons.pets, 'Type', '$petType • $breed', colorScheme),
+                _infoRow(Icons.palette_outlined, 'Color', color, colorScheme),
                 // _infoRow(Icons.calendar_today, 'Age', age),
-                _infoRow(Icons.male, 'Gender', gender),
+                _infoRow(Icons.male, 'Gender', gender, colorScheme),
                 // _infoRow(Icons.health_and_safety, 'Vaccinated', isVaccinated),
 
                 // Location / Owner info
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Text(
                     'Location',
                     style: TextStyle(
-                      color: Color(0xFF1C150D),
+                      color: colorScheme.onSurface,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Plus Jakarta Sans',
                     ),
                   ),
                 ),
-                _infoRow(Icons.location_on, 'Home Location', homeLocation),
+                _infoRow(Icons.location_on, 'Home Location', homeLocation,
+                    colorScheme),
 
                 // Description section
                 if (description.isNotEmpty) ...[
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Text(
                       'About This Pet',
                       style: TextStyle(
-                        color: Color(0xFF1C150D),
+                        color: colorScheme.onSurface,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Plus Jakarta Sans',
@@ -455,17 +458,18 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                     margin: const EdgeInsets.symmetric(horizontal: 16),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4EEE7).withOpacity(0.5),
+                      color:
+                          colorScheme.surfaceContainerHighest.withOpacity(0.5),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: const Color(0xFFF4EEE7),
+                        color: colorScheme.surfaceContainerHighest,
                         width: 1,
                       ),
                     ),
                     child: Text(
                       description,
-                      style: const TextStyle(
-                        color: Color(0xFF1C150D),
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
                         fontSize: 14,
                         height: 1.5,
                         fontFamily: 'Plus Jakarta Sans',
@@ -475,12 +479,12 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                 ],
 
                 // Pet Actions section (partial parity with My Pet screen)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Text(
                     'Pet Actions',
                     style: TextStyle(
-                      color: Color(0xFF1C150D),
+                      color: colorScheme.onSurface,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Plus Jakarta Sans',
@@ -490,11 +494,11 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
 
                 // Show loading while checking ownership
                 if (_isCheckingOwnership)
-                  const Center(
+                  Center(
                     child: Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
                       child: CircularProgressIndicator(
-                        color: Color(0xFF9C7649),
+                        color: colorScheme.primary,
                       ),
                     ),
                   ),
@@ -506,26 +510,27 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4EEE7).withOpacity(0.5),
+                      color:
+                          colorScheme.surfaceContainerHighest.withOpacity(0.5),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: const Color(0xFFF4EEE7),
+                        color: colorScheme.surfaceContainerHighest,
                         width: 1,
                       ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.info_outline,
-                          color: Color(0xFF9C7649),
+                          color: colorScheme.secondary,
                           size: 20,
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Only the pet owner can edit pet details and change status.',
                             style: TextStyle(
-                              color: Color(0xFF9C7649),
+                              color: colorScheme.secondary,
                               fontSize: 14,
                               fontFamily: 'Plus Jakarta Sans',
                             ),
@@ -557,28 +562,28 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF4EEE7),
+                              color: colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.edit_outlined,
-                              color: Color(0xFF1C150D),
+                              color: colorScheme.onSurface,
                               size: 24,
                             ),
                           ),
                           const SizedBox(width: 16),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Edit Pet Profile',
                               style: TextStyle(
-                                color: Color(0xFF1C150D),
+                                color: colorScheme.onSurface,
                                 fontSize: 16,
                                 fontFamily: 'Plus Jakarta Sans',
                               ),
                             ),
                           ),
-                          const Icon(Icons.arrow_forward_ios,
-                              color: Color(0xFF9C7649), size: 16),
+                          Icon(Icons.arrow_forward_ios,
+                              color: colorScheme.secondary, size: 16),
                         ],
                       ),
                     ),
@@ -597,7 +602,7 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF4EEE7),
+                              color: colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
@@ -661,7 +666,7 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF4EEE7),
+                              color: colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
@@ -710,28 +715,28 @@ class _PetDetailsWidgetState extends State<PetDetailsWidget> {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF4EEE7),
+                            color: colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.photo_library_outlined,
-                            color: Color(0xFF1C150D),
+                            color: colorScheme.onSurface,
                             size: 24,
                           ),
                         ),
                         const SizedBox(width: 16),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Pet Photos',
                             style: TextStyle(
-                              color: Color(0xFF1C150D),
+                              color: colorScheme.onSurface,
                               fontSize: 16,
                               fontFamily: 'Plus Jakarta Sans',
                             ),
                           ),
                         ),
-                        const Icon(Icons.arrow_forward_ios,
-                            color: Color(0xFF9C7649), size: 16),
+                        Icon(Icons.arrow_forward_ios,
+                            color: colorScheme.secondary, size: 16),
                       ],
                     ),
                   ),

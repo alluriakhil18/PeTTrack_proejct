@@ -235,16 +235,18 @@ class _PetsScreenState extends State<PetsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFCFAF8),
       body: Column(
         children: [
           // Main content
           Expanded(
             child: _isLoading
-                ? const Center(
+                ? Center(
                     child: CircularProgressIndicator(
-                      color: Color(0xFF1C150D),
+                      color: colorScheme.primary,
                     ),
                   )
                 : _errorMessage != null
@@ -254,23 +256,14 @@ class _PetsScreenState extends State<PetsScreen> {
                           children: [
                             Text(
                               _errorMessage!,
-                              style: const TextStyle(
-                                color: Color(0xFF1C150D),
-                                fontSize: 16,
-                                fontFamily: 'Plus Jakarta Sans',
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: colorScheme.onSurface,
                               ),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 16),
-                            ElevatedButton(
+                            FilledButton(
                               onPressed: _loadUserPets,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1C150D),
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
                               child: const Text('Retry'),
                             ),
                           ],
@@ -435,48 +428,32 @@ class _PetsScreenState extends State<PetsScreen> {
           ),
 
           // Bottom Navigation Bar
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: Color(0xFFF4EEE7), width: 1),
+          // Bottom Navigation Bar - M3 NavigationBar
+          NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _onNavigationTap,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Home',
               ),
-            ),
-            child: BottomNavigationBar(
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: const Color(0xFFFCFAF8),
-              selectedItemColor: const Color(0xFF1C150D),
-              unselectedItemColor: const Color(0xFF9C7649),
-              currentIndex: _selectedIndex,
-              onTap: _onNavigationTap,
-              selectedLabelStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.015,
+              NavigationDestination(
+                icon: Icon(Icons.add_box_outlined),
+                selectedIcon: Icon(Icons.add_box),
+                label: 'Post Lost',
               ),
-              unselectedLabelStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.015,
+              NavigationDestination(
+                icon: Icon(Icons.add_circle_outline),
+                selectedIcon: Icon(Icons.add_circle),
+                label: 'Post Found',
               ),
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.home, size: 24),
-                  label: 'Home',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.add_box_outlined, size: 24),
-                  label: 'Post Lost',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.add_box_outlined, size: 24),
-                  label: 'Post Found',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.person_outline, size: 24),
-                  label: 'Profile',
-                ),
-              ],
-            ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                selectedIcon: Icon(Icons.person),
+                label: 'Profile',
+              ),
+            ],
           ),
         ],
       ),

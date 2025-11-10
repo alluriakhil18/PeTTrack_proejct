@@ -66,8 +66,10 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFCFAF8),
       body: SafeArea(
         child: Column(
           children: [
@@ -84,8 +86,8 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
                       decoration: const BoxDecoration(
                         color: Colors.transparent,
                       ),
-                      child: const Icon(Icons.arrow_back,
-                          color: Color(0xFF1C150D)),
+                      child:
+                          Icon(Icons.arrow_back, color: colorScheme.onSurface),
                     ),
                   ),
                   Expanded(
@@ -94,8 +96,8 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
                         children: [
                           Text(
                             '${widget.petName}\'s Photos',
-                            style: const TextStyle(
-                              color: Color(0xFF1C150D),
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'Plus Jakarta Sans',
@@ -103,8 +105,8 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
                           ),
                           Text(
                             '${_photos.length}/5 photos',
-                            style: const TextStyle(
-                              color: Color(0xFF9C7649),
+                            style: TextStyle(
+                              color: colorScheme.secondary,
                               fontSize: 12,
                               fontFamily: 'Plus Jakarta Sans',
                             ),
@@ -122,9 +124,9 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
             // Content
             Expanded(
               child: _isLoading
-                  ? const Center(
+                  ? Center(
                       child: CircularProgressIndicator(
-                        color: Color(0xFF9C7649),
+                        color: colorScheme.secondary,
                       ),
                     )
                   : _photos.isEmpty
@@ -138,6 +140,8 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
   }
 
   Widget _buildEmptyState() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -146,20 +150,20 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: const Color(0xFFF4EEE7),
+              color: colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.photo_library_outlined,
               size: 40,
-              color: Color(0xFF9C7649),
+              color: colorScheme.secondary,
             ),
           ),
           const SizedBox(height: 16),
           Text(
             'No photos yet',
-            style: const TextStyle(
-              color: Color(0xFF1C150D),
+            style: TextStyle(
+              color: colorScheme.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.bold,
               fontFamily: 'Plus Jakarta Sans',
@@ -169,8 +173,8 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
           Text(
             'Photos uploaded for ${widget.petName} will appear here',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFF9C7649),
+            style: TextStyle(
+              color: colorScheme.secondary,
               fontSize: 14,
               fontFamily: 'Plus Jakarta Sans',
             ),
@@ -181,6 +185,8 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
   }
 
   Widget _buildPhotosGrid() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.all(16),
       child: GridView.builder(
@@ -214,10 +220,10 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
                     return Container(
-                      color: const Color(0xFFF4EEE7),
+                      color: colorScheme.surfaceContainerHighest,
                       child: Center(
                         child: CircularProgressIndicator(
-                          color: const Color(0xFF9C7649),
+                          color: colorScheme.secondary,
                           value: loadingProgress.expectedTotalBytes != null
                               ? loadingProgress.cumulativeBytesLoaded /
                                   loadingProgress.expectedTotalBytes!
@@ -228,10 +234,10 @@ class _PetPhotosScreenState extends State<PetPhotosScreen> {
                   },
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
-                      color: const Color(0xFFF4EEE7),
-                      child: const Icon(
+                      color: colorScheme.surfaceContainerHighest,
+                      child: Icon(
                         Icons.error_outline,
-                        color: Color(0xFF9C7649),
+                        color: colorScheme.secondary,
                         size: 32,
                       ),
                     );

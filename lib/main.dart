@@ -6,6 +6,7 @@ import 'screens/welcome_screen.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 import 'services/session_service.dart';
+import 'services/notification_service.dart';
 import '../theme_provider.dart'; // NEW: your theme state manager
 
 void main() async {
@@ -24,6 +25,9 @@ void main() async {
       ),
     );
     print('Firebase initialized successfully');
+
+    // Initialize notification service
+    await NotificationService().initialize();
   } catch (e) {
     print('Firebase initialization failed: $e');
   }
@@ -78,24 +82,21 @@ class _AppWrapperState extends State<AppWrapper> {
       builder: (context, snapshot) {
         // Show loading indicator while checking auth state
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
+          return Scaffold(
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppTheme.primaryColor,
-                    ),
+                    color: Theme.of(context).colorScheme.primary,
                   ),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                   Text(
                     'Loading PetTrack...',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: AppTheme.primaryColor,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w500,
+                        ),
                   ),
                 ],
               ),
@@ -110,20 +111,26 @@ class _AppWrapperState extends State<AppWrapper> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  Icon(
+                    Icons.error_outline,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Something went wrong',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Error: ${snapshot.error}',
-                    style: const TextStyle(color: Colors.grey),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
-                  ElevatedButton(
+                  FilledButton.icon(
                     onPressed: () {
                       Navigator.pushReplacement(
                         context,
@@ -132,7 +139,8 @@ class _AppWrapperState extends State<AppWrapper> {
                         ),
                       );
                     },
-                    child: const Text('Retry'),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
                   ),
                 ],
               ),
@@ -148,8 +156,12 @@ class _AppWrapperState extends State<AppWrapper> {
           future: _hasBackendSession,
           builder: (context, sessionSnap) {
             if (sessionSnap.connectionState == ConnectionState.waiting) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
+              return Scaffold(
+                body: Center(
+                  child: CircularProgressIndicator(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
               );
             }
             if (sessionSnap.data == true) {

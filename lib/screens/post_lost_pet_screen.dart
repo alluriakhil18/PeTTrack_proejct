@@ -32,16 +32,7 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
   final TextEditingController _lastKnownLocationController =
       TextEditingController();
 
-
-  // --- Style Constants ---
-  // Extracted from the CSS for easy reuse and maintenance
-  static const Color bgColor = Color(0xFFFCFAF8);
-  static const Color primaryTextColor = Color(0xFF1C150D);
-  static const Color secondaryTextColor = Color(0xFF9C7649);
-  static const Color inputBgColor = Color(0xFFF4EEE7);
-  static const Color primaryButtonColor = Color(0xFFF2870C);
-  static const Color borderColor = Color(0xFFF4EEE7);
-  static const Color dashedBorderColor = Color(0xFFE8DCCE);
+  // --- Removed static color constants - now using theme colors ---
 
   void _onNavigationTap(int index) {
     setState(() {
@@ -80,13 +71,22 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     // Using GoogleFonts requires the google_fonts package
     final textTheme = GoogleFonts.plusJakartaSansTextTheme(
       Theme.of(context).textTheme,
     );
+
+    // Get theme colors
+    final colorScheme = Theme.of(context).colorScheme;
+    final bgColor = colorScheme.surface;
+    final primaryTextColor = colorScheme.onSurface;
+    final secondaryTextColor = colorScheme.secondary;
+    final inputBgColor = colorScheme.surfaceContainerHighest;
+    final primaryButtonColor = colorScheme.primary;
+    final borderColor = colorScheme.outlineVariant;
+    final dashedBorderColor = colorScheme.outlineVariant;
 
     return Theme(
       data: Theme.of(context).copyWith(textTheme: textTheme),
@@ -97,7 +97,7 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
           elevation: 0,
           // The back arrow icon
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back,
               color: primaryTextColor,
               size: 24,
@@ -235,46 +235,31 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
             ),
           ),
         ),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: bgColor,
-            border: Border(top: BorderSide(color: borderColor, width: 1.0)),
-          ),
-          child: BottomNavigationBar(
-            currentIndex: _bottomNavIndex,
-            onTap: _onNavigationTap,
-            backgroundColor: bgColor,
-            type: BottomNavigationBarType.fixed,
-            selectedItemColor: primaryTextColor,
-            unselectedItemColor: secondaryTextColor,
-            selectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: 12,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _bottomNavIndex,
+          onDestinationSelected: _onNavigationTap,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
             ),
-            unselectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: 12,
+            NavigationDestination(
+              icon: Icon(Icons.add_box_outlined),
+              selectedIcon: Icon(Icons.add_box),
+              label: 'Post Lost',
             ),
-            elevation: 0,
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.home, size: 24),
-                label: 'Home',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.add_box_outlined, size: 24),
-                label: 'Post Lost',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.add_box_outlined, size: 24),
-                label: 'Post Found',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.person_outline, size: 24),
-                label: 'Profile',
-              ),
-            ],
-          ),
+            NavigationDestination(
+              icon: Icon(Icons.add_circle_outline),
+              selectedIcon: Icon(Icons.add_circle),
+              label: 'Post Found',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profile',
+            ),
+          ],
         ),
       ),
     );
@@ -286,6 +271,8 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
     required String hint,
     TextEditingController? controller,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Column(
@@ -293,8 +280,8 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: primaryTextColor,
+            style: TextStyle(
+              color: colorScheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -304,12 +291,12 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
             controller: controller,
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: const TextStyle(
-                color: secondaryTextColor,
+              hintStyle: TextStyle(
+                color: colorScheme.secondary,
                 fontSize: 16,
               ),
               filled: true,
-              fillColor: inputBgColor,
+              fillColor: colorScheme.surfaceContainerHighest,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.0),
                 borderSide: BorderSide.none,
@@ -319,13 +306,12 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
                 vertical: 14,
               ),
             ),
-            style: const TextStyle(color: primaryTextColor, fontSize: 16),
+            style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
           ),
         ],
       ),
     );
   }
-
 
   // Updated modern card-style dropdown field widget
   Widget _buildDropdownField({
@@ -335,6 +321,8 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: AnimatedContainer(
@@ -342,12 +330,12 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
         child: Card(
           elevation: value != null ? 4 : 2,
           shadowColor: value != null
-              ? primaryButtonColor.withOpacity(0.2)
+              ? colorScheme.primary.withOpacity(0.2)
               : Colors.black.withOpacity(0.08),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16.0),
           ),
-          color: Colors.white,
+          color: colorScheme.surface,
           margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
           child: Container(
             padding: const EdgeInsets.all(20.0),
@@ -355,15 +343,15 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
               borderRadius: BorderRadius.circular(16.0),
               border: Border.all(
                 color: value != null
-                    ? primaryButtonColor.withOpacity(0.3)
-                    : borderColor.withOpacity(0.5),
+                    ? colorScheme.primary.withOpacity(0.3)
+                    : colorScheme.outlineVariant.withOpacity(0.5),
                 width: value != null ? 2.0 : 1.0,
               ),
               gradient: value != null
                   ? LinearGradient(
                       colors: [
-                        Colors.white,
-                        primaryButtonColor.withOpacity(0.02),
+                        colorScheme.surface,
+                        colorScheme.primary.withOpacity(0.02),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -380,7 +368,7 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
                         width: 4,
                         height: 16,
                         decoration: BoxDecoration(
-                          color: primaryButtonColor,
+                          color: colorScheme.primary,
                           borderRadius: BorderRadius.circular(2),
                         ),
                         margin: const EdgeInsets.only(right: 8),
@@ -389,8 +377,8 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
                       label,
                       style: TextStyle(
                         color: value != null
-                            ? primaryButtonColor
-                            : primaryTextColor,
+                            ? colorScheme.primary
+                            : colorScheme.onSurface,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
@@ -401,11 +389,11 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
-                    color: inputBgColor,
+                    color: colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12.0),
                     border: Border.all(
                       color: value != null
-                          ? primaryButtonColor.withOpacity(0.2)
+                          ? colorScheme.primary.withOpacity(0.2)
                           : Colors.transparent,
                       width: 1,
                     ),
@@ -426,8 +414,8 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Text(
                             item,
-                            style: const TextStyle(
-                              color: primaryTextColor,
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
                             ),
@@ -439,7 +427,7 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
                     decoration: InputDecoration(
                       hintText: hint,
                       hintStyle: TextStyle(
-                        color: secondaryTextColor.withOpacity(0.7),
+                        color: colorScheme.secondary.withOpacity(0.7),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
@@ -466,26 +454,24 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
                         color: value != null
-                            ? primaryButtonColor.withOpacity(0.15)
-                            : secondaryTextColor.withOpacity(0.1),
+                            ? colorScheme.primary.withOpacity(0.15)
+                            : colorScheme.secondary.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
                         Icons.keyboard_arrow_down_rounded,
                         color: value != null
-                            ? primaryButtonColor
-                            : secondaryTextColor,
-                        size: 20,
+                            ? colorScheme.primary
+                            : colorScheme.secondary,
+                        size: 24,
                       ),
                     ),
-                    style: const TextStyle(
-                      color: primaryTextColor,
+                    dropdownColor: colorScheme.surface,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
-                    dropdownColor: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    menuMaxHeight: 240,
                   ),
                 ),
               ],
@@ -498,8 +484,10 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
 
   // Widget for the dashed border photo uploader
   Widget _buildPhotoUploader() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return DottedBorder(
-      color: dashedBorderColor,
+      color: colorScheme.outlineVariant,
       strokeWidth: 2,
       dashPattern: const [6, 6],
       borderType: BorderType.RRect,
@@ -513,15 +501,15 @@ class _PostLostPetScreenState extends State<PostLostPetScreen> {
               'Upload Photos',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: primaryTextColor,
+                    color: colorScheme.onSurface,
                     fontWeight: FontWeight.bold,
                   ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Add photos of your pet to help identify them.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: primaryTextColor, fontSize: 14),
+              style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
             ),
             const SizedBox(height: 16),
             ImagePickerWidget(

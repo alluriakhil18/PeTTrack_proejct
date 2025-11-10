@@ -3,7 +3,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'dart:io';
 import 'session_service.dart';
 import 'phone_utils.dart';
 
@@ -153,13 +152,57 @@ class AuthService {
     }
   }
 
-  // Email authentication with MongoDB backend
+  // Email/Password authentication with Firebase and MongoDB backend
   Future<Map<String, dynamic>> signInWithEmail(
       String email, String password) async {
     try {
-      print('AuthService: Attempting email login for: ${email.trim()}');
+      print(
+          'AuthService: Attempting Firebase email login for: ${email.trim()}');
       print('AuthService: Backend URL: $_backendUrl');
 
+      // Step 1: Authenticate with Firebase
+      UserCredential? userCredential;
+      try {
+        userCredential = await _auth.signInWithEmailAndPassword(
+          email: email.trim(),
+          password: password,
+        );
+        print(
+            'AuthService: Firebase authentication successful for UID: ${userCredential.user?.uid}');
+      } catch (firebaseError) {
+        print('AuthService: Firebase authentication error: $firebaseError');
+
+        // Handle specific Firebase errors
+        String errorMessage = 'Login failed';
+        if (firebaseError is FirebaseAuthException) {
+          switch (firebaseError.code) {
+            case 'user-not-found':
+              errorMessage = 'No user found with this email';
+              break;
+            case 'wrong-password':
+              errorMessage = 'Invalid email or password';
+              break;
+            case 'invalid-email':
+              errorMessage = 'Invalid email address';
+              break;
+            case 'user-disabled':
+              errorMessage = 'This account has been disabled';
+              break;
+            case 'too-many-requests':
+              errorMessage = 'Too many attempts. Please try again later';
+              break;
+            default:
+              errorMessage = firebaseError.message ?? 'Login failed';
+          }
+        }
+
+        return {
+          'success': false,
+          'message': errorMessage,
+        };
+      }
+
+      // Step 2: Authenticate with backend
       final response = await http
           .post(
             Uri.parse('$_backendUrl/api/users/login'),
@@ -173,8 +216,9 @@ class AuthService {
           )
           .timeout(const Duration(seconds: 15));
 
-      print('AuthService: Email login response status: ${response.statusCode}');
-      print('AuthService: Email login response body: ${response.body}');
+      print(
+          'AuthService: Backend login response status: ${response.statusCode}');
+      print('AuthService: Backend login response body: ${response.body}');
 
       final data = json.decode(response.body);
 
@@ -183,13 +227,22 @@ class AuthService {
         try {
           await SessionService()
               .saveBackendUser((data['data'] as Map).cast<String, dynamic>());
-        } catch (_) {}
+          print('AuthService: Backend session saved successfully');
+        } catch (e) {
+          print('AuthService: Error saving backend session: $e');
+        }
+
         return {
           'success': true,
           'user': data['data'],
+          'firebaseUser': userCredential.user,
           'message': data['message'],
         };
       } else {
+        // Backend login failed, but Firebase succeeded
+        // Sign out from Firebase to maintain consistency
+        await _auth.signOut();
+
         return {
           'success': false,
           'message': data['message'] ?? 'Login failed',
@@ -198,6 +251,12 @@ class AuthService {
     } catch (e) {
       print('AuthService: Email login error: $e');
       print('AuthService: Error type: ${e.runtimeType}');
+
+      // Sign out from Firebase if there was an error
+      try {
+        await _auth.signOut();
+      } catch (_) {}
+
       return {
         'success': false,
         'message': 'Network error. Please check your connection.',
@@ -248,7 +307,7 @@ class AuthService {
     }
   }
 
-  // Email registration with MongoDB backend
+  // Email registration with Firebase and MongoDB backend
   Future<Map<String, dynamic>> signUpWithEmail({
     required String name,
     required String email,
@@ -256,16 +315,64 @@ class AuthService {
     required String password,
   }) async {
     try {
+      print(
+          'AuthService: Attempting Firebase email registration for: ${email.trim()}');
+
+      // Step 1: Create user in Firebase
+      UserCredential userCredential;
+      try {
+        userCredential = await _auth.createUserWithEmailAndPassword(
+          email: email.trim(),
+          password: password,
+        );
+        print('AuthService: Firebase user created successfully');
+
+        // Update Firebase user profile with display name
+        await userCredential.user?.updateDisplayName(name.trim());
+        print('AuthService: Firebase display name updated');
+      } catch (firebaseError) {
+        print('AuthService: Firebase registration error: $firebaseError');
+
+        // Handle specific Firebase errors
+        String errorMessage = 'Registration failed';
+        if (firebaseError is FirebaseAuthException) {
+          switch (firebaseError.code) {
+            case 'email-already-in-use':
+              errorMessage = 'An account with this email already exists';
+              break;
+            case 'invalid-email':
+              errorMessage = 'Invalid email address';
+              break;
+            case 'weak-password':
+              errorMessage = 'Password is too weak. Use at least 6 characters';
+              break;
+            case 'operation-not-allowed':
+              errorMessage = 'Email/password accounts are not enabled';
+              break;
+            default:
+              errorMessage = firebaseError.message ?? 'Registration failed';
+          }
+        }
+
+        return {
+          'success': false,
+          'message': errorMessage,
+        };
+      }
+
+      // Step 2: Register user in backend with Firebase UID
       final formattedPhone = formatPhoneNumber(phone.trim());
       final requestBody = {
         'name': name.trim(),
         'email': email.trim(),
         'phone': formattedPhone,
         'password': password,
+        'firebaseUid': userCredential.user!.uid,
+        'authProvider': 'email',
       };
 
       print(
-          'AuthService: Sending registration request with data: $requestBody');
+          'AuthService: Sending backend registration request with data: $requestBody');
 
       final response = await http.post(
         Uri.parse('$_backendUrl/api/users/register'),
@@ -275,8 +382,8 @@ class AuthService {
         body: json.encode(requestBody),
       );
 
-      print('AuthService: Response status: ${response.statusCode}');
-      print('AuthService: Response body: ${response.body}');
+      print('AuthService: Backend response status: ${response.statusCode}');
+      print('AuthService: Backend response body: ${response.body}');
 
       final data = json.decode(response.body);
 
@@ -284,13 +391,30 @@ class AuthService {
         try {
           await SessionService()
               .saveBackendUser((data['data'] as Map).cast<String, dynamic>());
-        } catch (_) {}
+          print('AuthService: Backend session saved successfully');
+        } catch (e) {
+          print('AuthService: Error saving backend session: $e');
+        }
+
+        // Send email verification
+        try {
+          await userCredential.user?.sendEmailVerification();
+          print('AuthService: Verification email sent');
+        } catch (e) {
+          print('AuthService: Error sending verification email: $e');
+        }
+
         return {
           'success': true,
           'user': data['data'],
           'message': data['message'],
         };
       } else {
+        // Backend registration failed, delete Firebase user to maintain consistency
+        print(
+            'AuthService: Backend registration failed, deleting Firebase user');
+        await userCredential.user?.delete();
+
         // Handle validation errors specifically
         if (data['errors'] != null) {
           final errors = data['errors'] as List;
@@ -308,7 +432,16 @@ class AuthService {
         };
       }
     } catch (e) {
-      print('Email registration error: $e');
+      print('AuthService: Email registration error: $e');
+
+      // Try to clean up Firebase user if it was created
+      try {
+        final currentUser = _auth.currentUser;
+        if (currentUser != null) {
+          await currentUser.delete();
+        }
+      } catch (_) {}
+
       return {
         'success': false,
         'message': 'Network error. Please check your connection.',
@@ -489,8 +622,8 @@ class AuthService {
   static String getPhysicalDeviceIP() {
     // Replace this with your computer's actual IP address
     // You can find it by running 'ipconfig' on Windows
-    return '172.19.218.45'; // Your computer's IP address //phone ip address
-    // return '192.168.29.159'; // Your computer's IP address //phone ip address
+    // return '172.19.218.45'; // Your computer's IP address //phone ip address
+    return '192.168.29.159'; // Your computer's IP address //phone ip address
     // return '192.168.210.45'; // Your computer's IP address //phone ip address
     // return '192.168.29.159'; // Your computer's IP address //phone ip address
   }

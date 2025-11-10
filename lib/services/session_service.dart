@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'notification_service.dart';
 
 class SessionService {
   static const String _backendUserKey = 'backend_user';
@@ -9,8 +10,31 @@ class SessionService {
     final prefs = await SharedPreferences.getInstance();
     final userJson = jsonEncode(user);
     await prefs.setString(_backendUserKey, userJson);
+
+    // Save user ID for notification service
+    await prefs.setString('user_id', user['_id']);
+
     print('SessionService: Saved backend user with ID: ${user['_id']}');
     print('SessionService: User data: $userJson');
+
+    // Update FCM token on server after login
+    try {
+      final notificationService = NotificationService();
+      final fcmToken = notificationService.fcmToken;
+
+      if (fcmToken != null && user['_id'] != null) {
+        await notificationService.updateFCMTokenForUser(
+          user['_id'],
+          fcmToken,
+        );
+        print('SessionService: FCM token updated for user ${user['_id']}');
+      } else {
+        print('SessionService: FCM token not available yet');
+      }
+    } catch (e) {
+      print('SessionService: Error updating FCM token: $e');
+      // Don't fail the login if FCM token update fails
+    }
   }
 
   Future<Map<String, dynamic>?> getBackendUser() async {
@@ -23,7 +47,8 @@ class SessionService {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is Map<String, dynamic>) {
-        print('SessionService: Retrieved backend user with ID: ${decoded['_id']}');
+        print(
+            'SessionService: Retrieved backend user with ID: ${decoded['_id']}');
         return decoded;
       }
       print('SessionService: Invalid user data format');

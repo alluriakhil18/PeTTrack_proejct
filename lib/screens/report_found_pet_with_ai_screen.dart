@@ -43,14 +43,6 @@ class _ReportFoundPetWithAIScreenState
   // Services
   final AIMatchService _aiMatchService = AIMatchService();
 
-  // Style Constants
-  static const Color bgColor = Color(0xFFFCFAF8);
-  static const Color primaryTextColor = Color(0xFF1C150D);
-  static const Color secondaryTextColor = Color(0xFF9C7649);
-  static const Color inputBgColor = Color(0xFFF4EEE7);
-  static const Color primaryButtonColor = Color(0xFFF2870C);
-  static const Color dashedBorderColor = Color(0xFFE8DCCE);
-
   @override
   void initState() {
     super.initState();
@@ -80,6 +72,7 @@ class _ReportFoundPetWithAIScreenState
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = GoogleFonts.plusJakartaSansTextTheme(
       Theme.of(context).textTheme,
     );
@@ -87,14 +80,14 @@ class _ReportFoundPetWithAIScreenState
     return Theme(
       data: Theme.of(context).copyWith(textTheme: textTheme),
       child: Scaffold(
-        backgroundColor: bgColor,
+        backgroundColor: colorScheme.surface,
         appBar: AppBar(
-          backgroundColor: bgColor,
+          backgroundColor: colorScheme.surface,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back,
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               size: 24,
             ),
             onPressed: () {
@@ -104,7 +97,7 @@ class _ReportFoundPetWithAIScreenState
           title: Text(
             'Report Found Pet',
             style: textTheme.titleLarge?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -150,7 +143,7 @@ class _ReportFoundPetWithAIScreenState
                   child: Text(
                     'Photos of Found Pet',
                     style: textTheme.titleLarge?.copyWith(
-                      color: primaryTextColor,
+                      color: colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -177,30 +170,32 @@ class _ReportFoundPetWithAIScreenState
   }
 
   Widget _buildPetInfoHeader(TextTheme textTheme) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4EEE7).withOpacity(0.5),
+        color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: const Color(0xFFF4EEE7),
+          color: colorScheme.surfaceContainerHighest,
           width: 1,
         ),
       ),
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.pets,
             size: 48,
-            color: Color(0xFF9C7649),
+            color: colorScheme.secondary,
           ),
           const SizedBox(height: 8),
           Text(
             'Reporting Found Pet',
             style: textTheme.titleMedium?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -208,7 +203,7 @@ class _ReportFoundPetWithAIScreenState
           Text(
             'Pet: ${widget.petName}',
             style: textTheme.bodyLarge?.copyWith(
-              color: secondaryTextColor,
+              color: colorScheme.secondary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -216,7 +211,7 @@ class _ReportFoundPetWithAIScreenState
           Text(
             'Help reunite this pet with their owner by providing details about where you found them.',
             style: textTheme.bodyMedium?.copyWith(
-              color: secondaryTextColor,
+              color: colorScheme.secondary,
             ),
             textAlign: TextAlign.center,
           ),
@@ -226,6 +221,8 @@ class _ReportFoundPetWithAIScreenState
   }
 
   Widget _buildAIStatusBanner(TextTheme textTheme) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -267,7 +264,7 @@ class _ReportFoundPetWithAIScreenState
                 Text(
                   'AI Analysis Available',
                   style: textTheme.bodyMedium?.copyWith(
-                    color: primaryTextColor,
+                    color: colorScheme.onSurface,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -275,7 +272,7 @@ class _ReportFoundPetWithAIScreenState
                 Text(
                   'Upload photos to verify with AI matching',
                   style: textTheme.bodySmall?.copyWith(
-                    color: secondaryTextColor,
+                    color: colorScheme.secondary,
                   ),
                 ),
               ],
@@ -293,6 +290,8 @@ class _ReportFoundPetWithAIScreenState
     bool isRequired = false,
     int maxLines = 1,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Column(
@@ -302,8 +301,8 @@ class _ReportFoundPetWithAIScreenState
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  color: primaryTextColor,
+                style: TextStyle(
+                  color: colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),
@@ -325,12 +324,12 @@ class _ReportFoundPetWithAIScreenState
             maxLines: maxLines,
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: const TextStyle(
-                color: secondaryTextColor,
+              hintStyle: TextStyle(
+                color: colorScheme.secondary,
                 fontSize: 16,
               ),
               filled: true,
-              fillColor: inputBgColor,
+              fillColor: colorScheme.surfaceContainerHighest,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.0),
                 borderSide: BorderSide.none,
@@ -340,7 +339,7 @@ class _ReportFoundPetWithAIScreenState
                 vertical: 14,
               ),
             ),
-            style: const TextStyle(color: primaryTextColor, fontSize: 16),
+            style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
           ),
         ],
       ),
@@ -348,8 +347,10 @@ class _ReportFoundPetWithAIScreenState
   }
 
   Widget _buildPhotoUploader() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return DottedBorder(
-      color: dashedBorderColor,
+      color: colorScheme.outlineVariant,
       strokeWidth: 2,
       dashPattern: const [6, 6],
       borderType: BorderType.RRect,
@@ -363,15 +364,15 @@ class _ReportFoundPetWithAIScreenState
               'Upload Photos',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: primaryTextColor,
+                    color: colorScheme.onSurface,
                     fontWeight: FontWeight.bold,
                   ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Add photos of the found pet to help with identification.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: primaryTextColor, fontSize: 14),
+              style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
             ),
             const SizedBox(height: 16),
             ImagePickerWidget(
@@ -458,21 +459,23 @@ class _ReportFoundPetWithAIScreenState
   }
 
   Widget _buildAIAnalysisButton(TextTheme textTheme) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            primaryButtonColor.withOpacity(0.1),
-            primaryButtonColor.withOpacity(0.05),
+            colorScheme.primary.withOpacity(0.1),
+            colorScheme.primary.withOpacity(0.05),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: primaryButtonColor.withOpacity(0.3),
+          color: colorScheme.primary.withOpacity(0.3),
           width: 1,
         ),
       ),
@@ -481,16 +484,16 @@ class _ReportFoundPetWithAIScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              Icon(
                 Icons.psychology,
-                color: primaryButtonColor,
+                color: colorScheme.primary,
                 size: 24,
               ),
               const SizedBox(width: 8),
               Text(
                 'AI-Powered Verification',
                 style: textTheme.titleMedium?.copyWith(
-                  color: primaryTextColor,
+                  color: colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -500,7 +503,7 @@ class _ReportFoundPetWithAIScreenState
           Text(
             'Verify this is the correct pet using our AI matching system before submitting your report.',
             style: textTheme.bodyMedium?.copyWith(
-              color: secondaryTextColor,
+              color: colorScheme.secondary,
             ),
             textAlign: TextAlign.center,
           ),
@@ -510,7 +513,7 @@ class _ReportFoundPetWithAIScreenState
             child: ElevatedButton.icon(
               onPressed: _isAnalyzing ? null : _runAIAnalysis,
               style: ElevatedButton.styleFrom(
-                backgroundColor: primaryButtonColor,
+                backgroundColor: colorScheme.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
@@ -542,13 +545,15 @@ class _ReportFoundPetWithAIScreenState
   }
 
   Widget _buildReportButton() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
         onPressed: _isReporting ? null : _reportFoundPet,
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryButtonColor,
-          foregroundColor: primaryTextColor,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onSurface,
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12.0),

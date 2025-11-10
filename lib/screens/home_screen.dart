@@ -7,8 +7,7 @@ import 'post_found_pet_screen.dart';
 import 'pet_details_screen.dart';
 import '../services/pet_service.dart';
 import '../services/user_service.dart';
-import '../services/auth_service.dart';
-import '../widgets/custom_notifications.dart';
+import '../theme/app_theme.dart';
 
 class PetTrackingHomeScreen extends StatefulWidget {
   const PetTrackingHomeScreen({Key? key}) : super(key: key);
@@ -168,168 +167,348 @@ class _PetTrackingHomeScreenState extends State<PetTrackingHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFCFAF8),
       body: SafeArea(
         child: Column(
           children: [
-            // Header
+            // Enhanced Header with gradient and shadow
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Center(
-                      child: Text(
-                        'PetTrack',
-                        style: TextStyle(
-                          color: Color(0xFF1C150D),
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -0.015,
-                        ),
-                      ),
-                    ),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    colorScheme.primaryContainer.withOpacity(0.3),
+                    colorScheme.surface,
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: colorScheme.shadow.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
-            ),
-
-            // Search Bar with Categories
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              child: Row(
                 children: [
-                  // Main Search Bar
+                  // App Icon
                   Container(
-                    height: 48,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4EEE7),
-                      borderRadius: BorderRadius.circular(8),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          colorScheme.primary,
+                          colorScheme.primary.withOpacity(0.7),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colorScheme.primary.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
-                    child: Row(
+                    child: Icon(
+                      Icons.pets_rounded,
+                      color: colorScheme.onPrimary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.only(left: 16, right: 8),
-                          child: Icon(
-                            Icons.search,
-                            color: Color(0xFF9C7649),
-                            size: 24,
+                        Text(
+                          'PetTrack',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 24,
+                            letterSpacing: -0.5,
                           ),
                         ),
-                        Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: (value) {
-                              setState(() {});
-                            },
-                            decoration: const InputDecoration(
-                              hintText: 'Search for pets by name...',
-                              hintStyle: TextStyle(
-                                color: Color(0xFF9C7649),
-                                fontSize: 16,
-                                fontWeight: FontWeight.normal,
-                              ),
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 12,
-                              ),
-                            ),
-                            style: const TextStyle(
-                              color: Color(0xFF1C150D),
-                              fontSize: 16,
-                              fontWeight: FontWeight.normal,
-                            ),
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _isSearchExpanded = !_isSearchExpanded;
-                            });
-                          },
-                          child: const Padding(
-                            padding: EdgeInsets.only(right: 16, left: 8),
-                            child: Icon(
-                              Icons.filter_list,
-                              color: Color(0xFF9C7649),
-                              size: 24,
-                            ),
+                        Text(
+                          'Reuniting pets with their families',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontSize: 11,
                           ),
                         ),
                       ],
                     ),
                   ),
-
-                  // Category Filter (Expandable)
-                  if (_isSearchExpanded) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      height: 40,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _searchCategories.length,
-                        itemBuilder: (context, index) {
-                          final category = _searchCategories[index];
-                          final isSelected =
-                              category == _selectedSearchCategory;
-
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _selectedSearchCategory = category;
-                              });
-                            },
-                            child: Container(
-                              margin: const EdgeInsets.only(right: 8),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? const Color(0xFFF2870C)
-                                    : const Color(0xFFF4EEE7),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? const Color(0xFFF2870C)
-                                      : const Color(0xFFE8DCCE),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Text(
-                                category,
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : const Color(0xFF9C7649),
-                                  fontSize: 14,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w600
-                                      : FontWeight.normal,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                  // Stats Badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
                     ),
-                  ],
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.pets,
+                          size: 14,
+                          color: colorScheme.onSecondaryContainer,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${_lostPets.length + _foundPets.length}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.onSecondaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
 
-            // Content Area
+            // Enhanced Search Bar with better styling
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Column(
+                children: [
+                  // Main Search Bar with elevated design
+                  Container(
+                    decoration: BoxDecoration(
+                      boxShadow: [
+                        BoxShadow(
+                          color: colorScheme.shadow.withOpacity(0.08),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: SearchBar(
+                      controller: _searchController,
+                      onChanged: (value) {
+                        setState(() {});
+                      },
+                      hintText: 'Search pets by name...',
+                      hintStyle: MaterialStateProperty.all(
+                        theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant.withOpacity(0.6),
+                        ),
+                      ),
+                      leading: Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Icon(
+                          Icons.search_rounded,
+                          color: colorScheme.primary,
+                          size: 24,
+                        ),
+                      ),
+                      trailing: [
+                        if (_searchController.text.isNotEmpty)
+                          IconButton(
+                            icon: Icon(
+                              Icons.clear_rounded,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _searchController.clear();
+                              });
+                            },
+                          ),
+                        Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          child: IconButton(
+                            icon: Icon(
+                              _isSearchExpanded
+                                  ? Icons.filter_list_off_rounded
+                                  : Icons.tune_rounded,
+                              color: _isSearchExpanded
+                                  ? colorScheme.primary
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _isSearchExpanded = !_isSearchExpanded;
+                              });
+                            },
+                            style: IconButton.styleFrom(
+                              backgroundColor: _isSearchExpanded
+                                  ? colorScheme.primaryContainer
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ),
+                      ],
+                      backgroundColor: MaterialStateProperty.all(
+                        colorScheme.surface,
+                      ),
+                      surfaceTintColor: MaterialStateProperty.all(
+                        colorScheme.surfaceTint,
+                      ),
+                      elevation: MaterialStateProperty.all(2),
+                      shape: MaterialStateProperty.all(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      padding: MaterialStateProperty.all(
+                        const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                    ),
+                  ),
+
+                  // Animated Category Filter
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    child: _isSearchExpanded
+                        ? Container(
+                            margin: const EdgeInsets.only(top: 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.filter_alt_rounded,
+                                      size: 16,
+                                      color: colorScheme.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Filter by Category',
+                                      style:
+                                          theme.textTheme.labelLarge?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: colorScheme.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: _searchCategories.map((category) {
+                                    final isSelected =
+                                        _selectedSearchCategory == category;
+                                    return FilterChip(
+                                      label: Text(category),
+                                      selected: isSelected,
+                                      onSelected: (selected) {
+                                        setState(() {
+                                          _selectedSearchCategory = category;
+                                        });
+                                      },
+                                      showCheckmark: true,
+                                      checkmarkColor: colorScheme.onPrimary,
+                                      backgroundColor: colorScheme.surface,
+                                      selectedColor:
+                                          colorScheme.primaryContainer,
+                                      labelStyle: TextStyle(
+                                        color: isSelected
+                                            ? colorScheme.onPrimaryContainer
+                                            : colorScheme.onSurface,
+                                        fontWeight: isSelected
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                      ),
+                                      side: BorderSide(
+                                        color: isSelected
+                                            ? colorScheme.primary
+                                            : colorScheme.outline,
+                                        width: isSelected ? 1.5 : 1,
+                                      ),
+                                      elevation: isSelected ? 2 : 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+
+            // Content Area with enhanced loading and error states
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _loadPets,
+                color: colorScheme.primary,
+                backgroundColor: colorScheme.surface,
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircularProgressIndicator(
+                              color: colorScheme.primary,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Loading pets...',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
                     : (_error != null
                         ? Center(
-                            child: Text(
-                              _error!,
-                              style: const TextStyle(color: Colors.red),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 64,
+                                  color: colorScheme.error,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Oops! Something went wrong',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 32),
+                                  child: Text(
+                                    _error!,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.error,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                                FilledButton.icon(
+                                  onPressed: _loadPets,
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const Text('Try Again'),
+                                ),
+                              ],
                             ),
                           )
                         : _buildContent()),
@@ -339,47 +518,32 @@ class _PetTrackingHomeScreenState extends State<PetTrackingHomeScreen> {
         ),
       ),
 
-      // Bottom Navigation Bar
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFFF4EEE7), width: 1)),
-        ),
-        child: BottomNavigationBar(
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: const Color(0xFFFCFAF8),
-          selectedItemColor: const Color(0xFF1C150D),
-          unselectedItemColor: const Color(0xFF9C7649),
-          currentIndex: _selectedIndex,
-          onTap: _onNavigationTap,
-          selectedLabelStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.015,
+      // Bottom Navigation Bar - M3 NavigationBar
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: _onNavigationTap,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
           ),
-          unselectedLabelStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.015,
+          NavigationDestination(
+            icon: Icon(Icons.add_box_outlined),
+            selectedIcon: Icon(Icons.add_box),
+            label: 'Post Lost',
           ),
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home, size: 24),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.add_box_outlined, size: 24),
-              label: 'Post Lost',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.add_box_outlined, size: 24),
-              label: 'Post Found',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline, size: 24),
-              label: 'Profile',
-            ),
-          ],
-        ),
+          NavigationDestination(
+            icon: Icon(Icons.add_circle_outline),
+            selectedIcon: Icon(Icons.add_circle),
+            label: 'Post Found',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
       ),
     );
   }
@@ -411,160 +575,243 @@ class _PetTrackingHomeScreenState extends State<PetTrackingHomeScreen> {
   }
 
   Widget _buildSearchResults(List<Map<String, dynamic>> results) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Column(
       children: [
-        // Search Results Header
+        // Enhanced Search Results Header
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Search Results (${results.length})',
-                style: const TextStyle(
-                  color: Color(0xFF1C150D),
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.015,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.search_rounded,
+                  color: colorScheme.onPrimaryContainer,
+                  size: 20,
                 ),
               ),
-              GestureDetector(
-                onTap: () {
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Search Results',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                      ),
+                    ),
+                    Text(
+                      '${results.length} ${results.length == 1 ? 'pet' : 'pets'} found',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () {
                   setState(() {
                     _searchController.clear();
                     _selectedSearchCategory = 'All';
                     _isSearchExpanded = false;
                   });
                 },
-                child: const Text(
-                  'Clear',
-                  style: TextStyle(
-                    color: Color(0xFFF2870C),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
+                icon: Icon(
+                  Icons.clear_rounded,
+                  size: 18,
+                ),
+                label: const Text('Clear'),
+                style: TextButton.styleFrom(
+                  foregroundColor: colorScheme.primary,
                 ),
               ),
             ],
           ),
         ),
 
-        // Search Results List
+        // Search Results List with empty state
         results.isEmpty
-            ? const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.search_off,
-                      size: 64,
-                      color: Color(0xFF9C7649),
-                    ),
-                    SizedBox(height: 16),
-                    Text(
-                      'No pets found',
-                      style: TextStyle(
-                        color: Color(0xFF9C7649),
-                        fontSize: 18,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Try adjusting your search criteria',
-                      style: TextStyle(
-                        color: Color(0xFF9C7649),
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            : ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: results.length,
-                itemBuilder: (context, index) {
-                  final pet = results[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    child: _buildPetCard(pet),
-                  );
-                },
-              ),
-      ],
-    );
-  }
-
-  Widget _buildLostPetsSection() {
-    return Column(
-      children: [
-        // Lost Pets Title
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-          alignment: Alignment.centerLeft,
-          child: Row(
-            children: [
-              Container(
-                width: 4,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: Colors.red,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Text(
-                'Lost Pets',
-                style: TextStyle(
-                  color: Color(0xFF1C150D),
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.015,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Lost Pets List
-        filteredLostPets.isEmpty
-            ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: const Center(
+            ? Expanded(
+                child: Center(
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.pets,
-                        size: 48,
-                        color: Color(0xFF9C7649),
+                      Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceVariant.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.search_off_rounded,
+                          size: 60,
+                          color: colorScheme.onSurfaceVariant.withOpacity(0.5),
+                        ),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 24),
                       Text(
-                        'No lost pets reported',
-                        style: TextStyle(
-                          color: Color(0xFF9C7649),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
+                        'No pets found',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 48),
+                        child: Text(
+                          'Try adjusting your search or filter criteria',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],
                   ),
                 ),
               )
-            : ListView.builder(
+            : Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  itemCount: results.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    return _buildPetCard(results[index]);
+                  },
+                ),
+              ),
+      ],
+    );
+  }
+
+  Widget _buildLostPetsSection() {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Column(
+      children: [
+        // Enhanced Lost Pets Header
+        Container(
+          margin: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                colorScheme.errorContainer.withOpacity(0.8),
+                colorScheme.errorContainer.withOpacity(0.4),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: colorScheme.error.withOpacity(0.3),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.error,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colorScheme.error.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.warning_rounded,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lost Pets',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onErrorContainer,
+                      ),
+                    ),
+                    Text(
+                      '${filteredLostPets.length} pets need your help',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onErrorContainer.withOpacity(0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Lost Pets List with empty state
+        filteredLostPets.isEmpty
+            ? Container(
+                padding: const EdgeInsets.all(48),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceVariant.withOpacity(0.5),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 64,
+                        color: AppTheme.successColor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'No Lost Pets!',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Great news! There are no lost pets reported.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              )
+            : ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 itemCount: filteredLostPets.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final pet = filteredLostPets[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    child: _buildPetCard(pet),
-                  );
+                  return _buildPetCard(filteredLostPets[index]);
                 },
               ),
       ],
@@ -572,72 +819,121 @@ class _PetTrackingHomeScreenState extends State<PetTrackingHomeScreen> {
   }
 
   Widget _buildFoundPetsSection() {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Column(
       children: [
-        // Found Pets Title
+        // Enhanced Found Pets Header
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-          alignment: Alignment.centerLeft,
+          margin: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppTheme.successColor.withOpacity(0.15),
+                AppTheme.successColor.withOpacity(0.05),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppTheme.successColor.withOpacity(0.3),
+              width: 1,
+            ),
+          ),
           child: Row(
             children: [
               Container(
-                width: 4,
-                height: 24,
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.green,
-                  borderRadius: BorderRadius.circular(2),
+                  color: AppTheme.successColor,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.successColor.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.check_circle_rounded,
+                  color: Colors.white,
+                  size: 24,
                 ),
               ),
-              const SizedBox(width: 12),
-              const Text(
-                'Found Pets',
-                style: TextStyle(
-                  color: Color(0xFF1C150D),
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.015,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Found Pets',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.successColor.withOpacity(0.9),
+                      ),
+                    ),
+                    Text(
+                      '${filteredFoundPets.length} pets waiting to reunite',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
 
-        // Found Pets List
+        // Found Pets List with empty state
         filteredFoundPets.isEmpty
             ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: const Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.pets,
-                        size: 48,
-                        color: Color(0xFF9C7649),
+                padding: const EdgeInsets.all(48),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceVariant.withOpacity(0.5),
+                        shape: BoxShape.circle,
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        'No found pets reported',
-                        style: TextStyle(
-                          color: Color(0xFF9C7649),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      child: Icon(
+                        Icons.search_rounded,
+                        size: 64,
+                        color: colorScheme.onSurfaceVariant.withOpacity(0.5),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'No Found Pets',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No found pets have been reported yet.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               )
-            : ListView.builder(
+            : ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 itemCount: filteredFoundPets.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final pet = filteredFoundPets[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    child: _buildPetCard(pet),
-                  );
+                  return _buildPetCard(filteredFoundPets[index]);
                 },
               ),
       ],
@@ -645,197 +941,300 @@ class _PetTrackingHomeScreenState extends State<PetTrackingHomeScreen> {
   }
 
   Widget _buildPetCard(Map<String, dynamic> pet) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     final name = pet['petName']?.toString() ?? 'Unknown Pet';
     final type = pet['petType']?.toString() ?? 'Unknown Type';
     final breed = pet['breed']?.toString() ?? 'Unknown Breed';
     final gender = pet['gender']?.toString() ?? 'Unknown Gender';
-    final description = '$breed • ${pet['color'] ?? 'Unknown Color'}';
+    final color = pet['color']?.toString() ?? 'Unknown Color';
     final imageUrl = pet['profileImage']?.toString() ?? '';
     final isLost = pet['isLost'] == true;
     final isFound = pet['isFound'] == true;
     final registrationType =
         pet['registrationType']?.toString() ?? 'registered';
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PetDetailsScreen(
-              pet: pet,
-              onPetStatusChanged: () {
-                // Refresh the pets list when status changes
-                _loadPets();
-              },
-            ),
-          ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: const Color(0xFFF4EEE7),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+    // Get status badge details
+    Color statusColor;
+    String statusText;
+    IconData statusIcon;
+
+    if (isLost) {
+      statusColor = colorScheme.error;
+      statusText = 'LOST';
+      statusIcon = Icons.warning_rounded;
+    } else if (isFound) {
+      statusColor = AppTheme.successColor;
+      statusText = 'FOUND';
+      statusIcon = Icons.check_circle_rounded;
+    } else {
+      statusColor = colorScheme.primary;
+      statusText = 'SAFE';
+      statusIcon = Icons.pets;
+    }
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withOpacity(0.5),
+          width: 1,
         ),
-        child: Row(
-          children: [
-            // Pet Information
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PetDetailsScreen(
+                pet: pet,
+                onPetStatusChanged: () {
+                  // Refresh the pets list when status changes
+                  _loadPets();
+                },
+              ),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Pet Image with enhanced styling
+              Stack(
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        type,
-                        style: const TextStyle(
-                          color: Color(0xFF9C7649),
-                          fontSize: 14,
-                          fontWeight: FontWeight.normal,
-                        ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: 100,
+                      height: 100,
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceVariant,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const SizedBox(width: 8),
-                      if (isLost)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.red.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'LOST',
-                            style: TextStyle(
-                              color: Colors.red,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                      child: imageUrl.isNotEmpty
+                          ? Image.network(
+                              imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Center(
+                                  child: Icon(
+                                    Icons.pets,
+                                    size: 40,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                );
+                              },
+                              loadingBuilder:
+                                  (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return Center(
+                                  child: CircularProgressIndicator(
+                                    value: loadingProgress.expectedTotalBytes !=
+                                            null
+                                        ? loadingProgress
+                                                .cumulativeBytesLoaded /
+                                            loadingProgress.expectedTotalBytes!
+                                        : null,
+                                    strokeWidth: 2,
+                                  ),
+                                );
+                              },
+                            )
+                          : Center(
+                              child: Icon(
+                                Icons.pets,
+                                size: 40,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ),
-                      if (isFound)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.green.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'FOUND',
-                            style: TextStyle(
-                              color: Colors.green,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      color: Color(0xFF1C150D),
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    description,
-                    style: const TextStyle(
-                      color: Color(0xFF9C7649),
-                      fontSize: 14,
-                      fontWeight: FontWeight.normal,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        gender,
-                        style: const TextStyle(
-                          color: Color(0xFF9C7649),
-                          fontSize: 14,
-                          fontWeight: FontWeight.normal,
-                        ),
+                  // Status badge overlay
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      const SizedBox(width: 8),
-                      // Registration type indicator
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: registrationType == 'registered'
-                              ? Colors.blue.withOpacity(0.1)
-                              : Colors.orange.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          registrationType == 'registered'
-                              ? 'REGISTERED'
-                              : 'REPORTED',
-                          style: TextStyle(
-                            color: registrationType == 'registered'
-                                ? Colors.blue
-                                : Colors.orange,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            statusIcon,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            statusText,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
 
-            const SizedBox(width: 16),
+              const SizedBox(width: 12),
 
-            // Pet Image
-            Expanded(
-              flex: 1,
-              child: Container(
-                height: 80,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  color: const Color(0xFFF4EEE7),
-                ),
-                child: imageUrl.isNotEmpty
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const Icon(
-                              Icons.pets,
-                              size: 32,
-                              color: Color(0xFF9C7649),
-                            );
-                          },
-                        ),
-                      )
-                    : const Icon(
-                        Icons.pets,
-                        size: 32,
-                        color: Color(0xFF9C7649),
+              // Pet Information
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Pet name
+                    Text(
+                      name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    // Pet type and breed
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.pets,
+                          size: 14,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '$type • $breed',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    // Color info
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.palette_outlined,
+                          size: 14,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            color,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    // Gender info
+                    Row(
+                      children: [
+                        Icon(
+                          gender.toLowerCase() == 'male'
+                              ? Icons.male
+                              : gender.toLowerCase() == 'female'
+                                  ? Icons.female
+                                  : Icons.pets,
+                          size: 14,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          gender,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        // Registration type indicator
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: registrationType == 'registered'
+                                ? Colors.blue.withOpacity(0.15)
+                                : Colors.orange.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: registrationType == 'registered'
+                                  ? Colors.blue.withOpacity(0.3)
+                                  : Colors.orange.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
+                            registrationType == 'registered'
+                                ? 'REGISTERED'
+                                : 'REPORTED',
+                            style: TextStyle(
+                              color: registrationType == 'registered'
+                                  ? Colors.blue.shade700
+                                  : Colors.orange.shade700,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+
+              // Arrow icon
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: colorScheme.onSurfaceVariant.withOpacity(0.5),
+              ),
+            ],
+          ),
         ),
       ),
     );

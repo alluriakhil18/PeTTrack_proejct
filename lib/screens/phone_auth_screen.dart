@@ -240,13 +240,15 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
   Widget build(BuildContext context) {
     print('PhoneAuthScreen: Building phone auth screen');
 
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF6B73FF), Color(0xFF000DFF)],
+            colors: [colorScheme.primary, colorScheme.primary.withOpacity(0.7)],
           ),
         ),
         child: SafeArea(
@@ -344,19 +346,19 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
                       onPressed: _isLoading ? null : _sendOTP,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF6B73FF),
+                        foregroundColor: colorScheme.primary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       child: _isLoading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  Color(0xFF6B73FF),
+                                  colorScheme.primary,
                                 ),
                               ),
                             )
@@ -401,19 +403,19 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
                       onPressed: _isLoading ? null : _verifyOTP,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF6B73FF),
+                        foregroundColor: colorScheme.primary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       child: _isLoading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  Color(0xFF6B73FF),
+                                  colorScheme.primary,
                                 ),
                               ),
                             )

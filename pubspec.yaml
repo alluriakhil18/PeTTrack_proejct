@@ -39,6 +39,7 @@ dependencies:
   # Firebase dependencies
   firebase_core: ^3.6.0
   firebase_auth: ^5.3.1
+  firebase_messaging: ^15.1.4
   
   # Google Sign-In (updated to latest version)`
   google_sign_in: ^6.2.1
@@ -46,6 +47,9 @@ dependencies:
   # HTTP package for API calls
   http: ^1.1.0
   http_parser: ^4.0.2
+  
+  # Date formatting
+  intl: ^0.19.0
   
   # File system access
   path_provider: ^2.1.1
@@ -62,6 +66,11 @@ dependencies:
   shared_preferences: ^2.2.2
   image_picker: ^1.0.7
   permission_handler: ^11.3.1
+  google_maps_flutter: ^2.13.1
+  google_maps_flutter_web: ^0.5.14+2
+  location: ^8.0.1
+  geocoding: ^4.0.0
+  geolocator: ^14.0.2
   
 
 dev_dependencies:

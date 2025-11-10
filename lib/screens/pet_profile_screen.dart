@@ -48,15 +48,6 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   bool _isLoading = false;
   Map<String, dynamic>? _existingPetData;
 
-  // --- Style Constants ---
-  static const Color bgColor = Color(0xFFFCFAF8);
-  static const Color primaryTextColor = Color(0xFF1C150D);
-  static const Color secondaryTextColor = Color(0xFF9C7649);
-  static const Color inputBgColor = Color(0xFFF4EEE7);
-  static const Color primaryButtonColor = Color(0xFFF2870C);
-  static const Color borderColor = Color(0xFFF4EEE7);
-  static const Color dashedBorderColor = Color(0xFFE8DCCE);
-
   @override
   void initState() {
     super.initState();
@@ -149,6 +140,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = GoogleFonts.plusJakartaSansTextTheme(
       Theme.of(context).textTheme,
     );
@@ -156,14 +148,14 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     return Theme(
       data: Theme.of(context).copyWith(textTheme: textTheme),
       child: Scaffold(
-        backgroundColor: bgColor,
+        backgroundColor: colorScheme.surface,
         appBar: AppBar(
-          backgroundColor: bgColor,
+          backgroundColor: colorScheme.surface,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back,
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               size: 24,
             ),
             onPressed: () {
@@ -173,7 +165,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           title: Text(
             widget.petId != null ? 'Edit Pet Profile' : 'Add New Pet',
             style: textTheme.titleLarge?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -203,9 +195,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                               height: 120,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: inputBgColor,
-                                border:
-                                    Border.all(color: borderColor, width: 2),
+                                color: colorScheme.surfaceContainerHighest,
+                                border: Border.all(
+                                    color: colorScheme.surfaceContainerHighest,
+                                    width: 2),
                               ),
                               child: ClipOval(
                                 child: Stack(
@@ -217,11 +210,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                                         ? Container(
                                             width: double.infinity,
                                             height: double.infinity,
-                                            color: inputBgColor,
-                                            child: const Icon(
+                                            color: colorScheme
+                                                .surfaceContainerHighest,
+                                            child: Icon(
                                               Icons.pets,
                                               size: 48,
-                                              color: secondaryTextColor,
+                                              color: colorScheme.secondary,
                                             ),
                                           )
                                         : _profileImage != null
@@ -242,11 +236,13 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                                                   return Container(
                                                     width: double.infinity,
                                                     height: double.infinity,
-                                                    color: inputBgColor,
-                                                    child: const Icon(
+                                                    color: colorScheme
+                                                        .surfaceContainerHighest,
+                                                    child: Icon(
                                                       Icons.pets,
                                                       size: 48,
-                                                      color: secondaryTextColor,
+                                                      color:
+                                                          colorScheme.secondary,
                                                     ),
                                                   );
                                                 },
@@ -258,8 +254,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                                       child: Container(
                                         width: 36,
                                         height: 36,
-                                        decoration: const BoxDecoration(
-                                          color: primaryButtonColor,
+                                        decoration: BoxDecoration(
+                                          color: colorScheme.primary,
                                           shape: BoxShape.circle,
                                         ),
                                         child: const Icon(
@@ -296,7 +292,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                               child: Text(
                                 'Change Photo',
                                 style: textTheme.bodyMedium?.copyWith(
-                                  color: primaryButtonColor,
+                                  color: colorScheme.primary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -311,7 +307,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       Text(
                         'Pet Information',
                         style: textTheme.titleLarge?.copyWith(
-                          color: primaryTextColor,
+                          color: colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -410,8 +406,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                                   _savePetProfile();
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: primaryButtonColor,
-                            foregroundColor: Colors.white,
+                            backgroundColor: colorScheme.primary,
+                            foregroundColor: colorScheme.onPrimary,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12.0),
@@ -421,13 +417,13 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                             ),
                           ),
                           child: _isSaving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.white),
+                                        colorScheme.onPrimary),
                                   ),
                                 )
                               : Text(widget.petId != null
@@ -441,54 +437,41 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                   ),
                 ),
               ),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: bgColor,
-            border: Border(top: BorderSide(color: borderColor, width: 1.0)),
-          ),
-          child: BottomNavigationBar(
-            currentIndex: _bottomNavIndex,
-            onTap: _onNavigationTap,
-            backgroundColor: bgColor,
-            type: BottomNavigationBarType.fixed,
-            selectedItemColor: primaryTextColor,
-            unselectedItemColor: secondaryTextColor,
-            selectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: 12,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _bottomNavIndex,
+          onDestinationSelected: _onNavigationTap,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
             ),
-            unselectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: 12,
+            NavigationDestination(
+              icon: Icon(Icons.add_box_outlined),
+              selectedIcon: Icon(Icons.add_box),
+              label: 'Post Lost',
             ),
-            elevation: 0,
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.home, size: 24),
-                label: 'Home',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.add_box_outlined, size: 24),
-                label: 'Post Lost',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.add_box_outlined, size: 24),
-                label: 'Post Found',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.person_outline, size: 24),
-                label: 'Profile',
-              ),
-            ],
-          ),
+            NavigationDestination(
+              icon: Icon(Icons.add_circle_outline),
+              selectedIcon: Icon(Icons.add_circle),
+              label: 'Post Found',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profile',
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildPhotoUploader() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return DottedBorder(
-      color: dashedBorderColor,
+      color: colorScheme.outlineVariant,
       strokeWidth: 2,
       dashPattern: const [6, 6],
       borderType: BorderType.RRect,
@@ -502,15 +485,15 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               'Upload Photos',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: primaryTextColor,
+                    color: colorScheme.onSurface,
                     fontWeight: FontWeight.bold,
                   ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Add photos of your pet to help identify them (maximum 5 photos).',
               textAlign: TextAlign.center,
-              style: TextStyle(color: primaryTextColor, fontSize: 14),
+              style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
             ),
             const SizedBox(height: 16),
             ImagePickerWidget(
@@ -566,7 +549,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                           border: isProfileImage
                               ? Border.all(color: Colors.blue, width: 2)
                               : Border.all(
-                                  color: secondaryTextColor.withOpacity(0.3),
+                                  color: colorScheme.secondary.withOpacity(0.3),
                                   width: 1,
                                 ),
                         ),
@@ -581,10 +564,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                               return Container(
                                 width: 80,
                                 height: 80,
-                                color: inputBgColor,
-                                child: const Icon(
+                                color: colorScheme.surfaceContainerHighest,
+                                child: Icon(
                                   Icons.error_outline,
-                                  color: secondaryTextColor,
+                                  color: colorScheme.secondary,
                                   size: 32,
                                 ),
                               );
@@ -653,7 +636,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               Text(
                 'First image will be used as profile picture',
                 style: TextStyle(
-                  color: secondaryTextColor.withOpacity(0.7),
+                  color: colorScheme.secondary.withOpacity(0.7),
                   fontSize: 12,
                   fontFamily: 'Plus Jakarta Sans',
                 ),
@@ -873,6 +856,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     required String hint,
     required TextEditingController controller,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Column(
@@ -880,8 +865,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: primaryTextColor,
+            style: TextStyle(
+              color: colorScheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -891,12 +876,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             controller: controller,
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: const TextStyle(
-                color: secondaryTextColor,
+              hintStyle: TextStyle(
+                color: colorScheme.secondary,
                 fontSize: 16,
               ),
               filled: true,
-              fillColor: inputBgColor,
+              fillColor: colorScheme.surfaceContainerHighest,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.0),
                 borderSide: BorderSide.none,
@@ -906,7 +891,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                 vertical: 14,
               ),
             ),
-            style: const TextStyle(color: primaryTextColor, fontSize: 16),
+            style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
           ),
         ],
       ),
@@ -919,6 +904,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     required String hint,
     required TextEditingController controller,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Column(
@@ -926,8 +913,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: primaryTextColor,
+            style: TextStyle(
+              color: colorScheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -939,12 +926,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             maxLength: 500,
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: const TextStyle(
-                color: secondaryTextColor,
+              hintStyle: TextStyle(
+                color: colorScheme.secondary,
                 fontSize: 14,
               ),
               filled: true,
-              fillColor: inputBgColor,
+              fillColor: colorScheme.surfaceContainerHighest,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.0),
                 borderSide: BorderSide.none,
@@ -953,12 +940,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                 horizontal: 16,
                 vertical: 14,
               ),
-              counterStyle: const TextStyle(
-                color: secondaryTextColor,
+              counterStyle: TextStyle(
+                color: colorScheme.secondary,
                 fontSize: 12,
               ),
             ),
-            style: const TextStyle(color: primaryTextColor, fontSize: 16),
+            style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
           ),
         ],
       ),
@@ -973,6 +960,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: AnimatedContainer(
@@ -980,12 +968,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         child: Card(
           elevation: value != null ? 4 : 2,
           shadowColor: value != null
-              ? primaryButtonColor.withOpacity(0.2)
+              ? colorScheme.primary.withOpacity(0.2)
               : Colors.black.withOpacity(0.08),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16.0),
           ),
-          color: Colors.white,
+          color: colorScheme.surface,
           margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
           child: Container(
             padding: const EdgeInsets.all(20.0),
@@ -993,15 +981,15 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               borderRadius: BorderRadius.circular(16.0),
               border: Border.all(
                 color: value != null
-                    ? primaryButtonColor.withOpacity(0.3)
-                    : borderColor.withOpacity(0.5),
+                    ? colorScheme.primary.withOpacity(0.3)
+                    : colorScheme.surfaceContainerHighest.withOpacity(0.5),
                 width: value != null ? 2.0 : 1.0,
               ),
               gradient: value != null
                   ? LinearGradient(
                       colors: [
-                        Colors.white,
-                        primaryButtonColor.withOpacity(0.02),
+                        colorScheme.surface,
+                        colorScheme.primary.withOpacity(0.02),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -1018,7 +1006,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                         width: 4,
                         height: 16,
                         decoration: BoxDecoration(
-                          color: primaryButtonColor,
+                          color: colorScheme.primary,
                           borderRadius: BorderRadius.circular(2),
                         ),
                         margin: const EdgeInsets.only(right: 8),
@@ -1027,8 +1015,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       label,
                       style: TextStyle(
                         color: value != null
-                            ? primaryButtonColor
-                            : primaryTextColor,
+                            ? colorScheme.primary
+                            : colorScheme.onSurface,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
@@ -1039,11 +1027,11 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
-                    color: inputBgColor,
+                    color: colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12.0),
                     border: Border.all(
                       color: value != null
-                          ? primaryButtonColor.withValues(alpha: 0.2)
+                          ? colorScheme.primary.withValues(alpha: 0.2)
                           : Colors.transparent,
                       width: 1,
                     ),
@@ -1064,8 +1052,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Text(
                             item,
-                            style: const TextStyle(
-                              color: primaryTextColor,
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
                             ),
@@ -1077,7 +1065,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                     decoration: InputDecoration(
                       hintText: hint,
                       hintStyle: TextStyle(
-                        color: secondaryTextColor.withValues(alpha: 0.7),
+                        color: colorScheme.secondary.withValues(alpha: 0.7),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
@@ -1104,24 +1092,24 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
                         color: value != null
-                            ? primaryButtonColor.withValues(alpha: 0.15)
-                            : secondaryTextColor.withValues(alpha: 0.1),
+                            ? colorScheme.primary.withValues(alpha: 0.15)
+                            : colorScheme.secondary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
                         Icons.keyboard_arrow_down_rounded,
                         color: value != null
-                            ? primaryButtonColor
-                            : secondaryTextColor,
+                            ? colorScheme.primary
+                            : colorScheme.secondary,
                         size: 20,
                       ),
                     ),
-                    style: const TextStyle(
-                      color: primaryTextColor,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
-                    dropdownColor: Colors.white,
+                    dropdownColor: colorScheme.surface,
                     borderRadius: BorderRadius.circular(12),
                     menuMaxHeight: 240,
                   ),
@@ -1405,24 +1393,9 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                 ),
               ),
             ),
-            ElevatedButton(
+            FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF9C7649),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: Text(
-                'Use Photo',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+              child: const Text('Use Photo'),
             ),
           ],
         );

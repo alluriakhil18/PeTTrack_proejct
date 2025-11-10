@@ -14,16 +14,9 @@ class AIMatchResultsScreen extends StatelessWidget {
     required this.ownerImage,
   }) : super(key: key);
 
-  // Style Constants (matching app theme)
-  static const Color bgColor = Color(0xFFFCFAF8);
-  static const Color primaryTextColor = Color(0xFF1C150D);
-  static const Color secondaryTextColor = Color(0xFF9C7649);
-  static const Color inputBgColor = Color(0xFFF4EEE7);
-  static const Color primaryButtonColor = Color(0xFFF2870C);
-  static const Color borderColor = Color(0xFFF4EEE7);
-
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = GoogleFonts.plusJakartaSansTextTheme(
       Theme.of(context).textTheme,
     );
@@ -35,14 +28,14 @@ class AIMatchResultsScreen extends StatelessWidget {
     return Theme(
       data: Theme.of(context).copyWith(textTheme: textTheme),
       child: Scaffold(
-        backgroundColor: bgColor,
+        backgroundColor: colorScheme.surface,
         appBar: AppBar(
-          backgroundColor: bgColor,
+          backgroundColor: colorScheme.surface,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back,
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               size: 24,
             ),
             onPressed: () => Navigator.of(context).pop(),
@@ -50,7 +43,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           title: Text(
             'AI Match Results',
             style: textTheme.titleLarge?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -64,31 +57,33 @@ class AIMatchResultsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Match Result Header
-                _buildMatchHeader(isMatch, similarityPercentage, textTheme),
+                _buildMatchHeader(
+                    isMatch, similarityPercentage, textTheme, colorScheme),
                 const SizedBox(height: 24),
 
                 // Images Comparison
-                _buildImagesComparison(textTheme),
+                _buildImagesComparison(textTheme, colorScheme),
                 const SizedBox(height: 24),
 
                 // Similarity Score
-                _buildSimilarityCard(similarityPercentage, textTheme),
+                _buildSimilarityCard(
+                    similarityPercentage, textTheme, colorScheme),
                 const SizedBox(height: 24),
 
                 // AI Analysis Section
-                _buildAnalysisSection(textTheme),
+                _buildAnalysisSection(textTheme, colorScheme),
                 const SizedBox(height: 24),
 
                 // Feature Comparison
-                _buildFeatureComparison(textTheme),
+                _buildFeatureComparison(textTheme, colorScheme),
                 const SizedBox(height: 24),
 
                 // Descriptions
-                _buildDescriptionsSection(textTheme),
+                _buildDescriptionsSection(textTheme, colorScheme),
                 const SizedBox(height: 32),
 
                 // Action Button
-                _buildActionButton(context, isMatch),
+                _buildActionButton(context, isMatch, colorScheme),
                 const SizedBox(height: 16),
               ],
             ),
@@ -98,8 +93,8 @@ class AIMatchResultsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMatchHeader(
-      bool isMatch, double similarity, TextTheme textTheme) {
+  Widget _buildMatchHeader(bool isMatch, double similarity, TextTheme textTheme,
+      ColorScheme colorScheme) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -133,7 +128,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           Text(
             isMatch ? 'Potential Match Found!' : 'Possible Match',
             style: textTheme.headlineSmall?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
             textAlign: TextAlign.center,
@@ -142,7 +137,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           Text(
             matchResult['match_reason'] ?? 'AI analysis completed',
             style: textTheme.bodyLarge?.copyWith(
-              color: secondaryTextColor,
+              color: colorScheme.secondary,
             ),
             textAlign: TextAlign.center,
           ),
@@ -151,13 +146,14 @@ class AIMatchResultsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildImagesComparison(TextTheme textTheme) {
+  Widget _buildImagesComparison(TextTheme textTheme, ColorScheme colorScheme) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1),
+        border:
+            Border.all(color: colorScheme.surfaceContainerHighest, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -172,7 +168,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           Text(
             'Image Comparison',
             style: textTheme.titleLarge?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -195,7 +191,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                     Text(
                       'Lost Pet',
                       style: textTheme.bodyMedium?.copyWith(
-                        color: secondaryTextColor,
+                        color: colorScheme.secondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -208,12 +204,12 @@ class AIMatchResultsScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: primaryButtonColor.withOpacity(0.1),
+                      color: colorScheme.primary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.compare_arrows,
-                      color: primaryButtonColor,
+                      color: colorScheme.primary,
                       size: 32,
                     ),
                   ),
@@ -236,7 +232,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                     Text(
                       'Found Pet',
                       style: textTheme.bodyMedium?.copyWith(
-                        color: secondaryTextColor,
+                        color: colorScheme.secondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -250,7 +246,8 @@ class AIMatchResultsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSimilarityCard(double similarity, TextTheme textTheme) {
+  Widget _buildSimilarityCard(
+      double similarity, TextTheme textTheme, ColorScheme colorScheme) {
     Color scoreColor;
     String scoreLabel;
 
@@ -268,9 +265,10 @@ class AIMatchResultsScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1),
+        border:
+            Border.all(color: colorScheme.surfaceContainerHighest, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -284,7 +282,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           Text(
             'Visual Similarity Score',
             style: textTheme.titleMedium?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -298,7 +296,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                 child: CircularProgressIndicator(
                   value: similarity / 100,
                   strokeWidth: 12,
-                  backgroundColor: inputBgColor,
+                  backgroundColor: colorScheme.surfaceContainerHighest,
                   valueColor: AlwaysStoppedAnimation<Color>(scoreColor),
                 ),
               ),
@@ -314,7 +312,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                   Text(
                     scoreLabel,
                     style: textTheme.bodySmall?.copyWith(
-                      color: secondaryTextColor,
+                      color: colorScheme.secondary,
                     ),
                   ),
                 ],
@@ -325,7 +323,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           Text(
             'Based on color histogram analysis',
             style: textTheme.bodySmall?.copyWith(
-              color: secondaryTextColor,
+              color: colorScheme.secondary,
               fontStyle: FontStyle.italic,
             ),
             textAlign: TextAlign.center,
@@ -335,13 +333,14 @@ class AIMatchResultsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAnalysisSection(TextTheme textTheme) {
+  Widget _buildAnalysisSection(TextTheme textTheme, ColorScheme colorScheme) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1),
+        border:
+            Border.all(color: colorScheme.surfaceContainerHighest, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -359,7 +358,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                 width: 4,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: primaryButtonColor,
+                  color: colorScheme.primary,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -367,7 +366,7 @@ class AIMatchResultsScreen extends StatelessWidget {
               Text(
                 'AI Analysis',
                 style: textTheme.titleLarge?.copyWith(
-                  color: primaryTextColor,
+                  color: colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -383,6 +382,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                     .toUpperCase() ??
                 'N/A',
             textTheme,
+            colorScheme,
           ),
           const SizedBox(height: 12),
           _buildInfoRow(
@@ -390,13 +390,14 @@ class AIMatchResultsScreen extends StatelessWidget {
             'Match Reason',
             matchResult['match_reason'] ?? 'No specific reason provided',
             textTheme,
+            colorScheme,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildFeatureComparison(TextTheme textTheme) {
+  Widget _buildFeatureComparison(TextTheme textTheme, ColorScheme colorScheme) {
     final species = matchResult['species'] ?? 'unknown';
     final breed = matchResult['breed'] ?? 'unknown';
     final color = matchResult['color'] ?? 'unknown';
@@ -407,9 +408,10 @@ class AIMatchResultsScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1),
+        border:
+            Border.all(color: colorScheme.surfaceContainerHighest, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -427,7 +429,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                 width: 4,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: primaryButtonColor,
+                  color: colorScheme.primary,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -435,25 +437,26 @@ class AIMatchResultsScreen extends StatelessWidget {
               Text(
                 'Feature Comparison',
                 style: textTheme.titleLarge?.copyWith(
-                  color: primaryTextColor,
+                  color: colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          _buildFeatureRow('Species', species, speciesMatch, textTheme),
+          _buildFeatureRow(
+              'Species', species, speciesMatch, textTheme, colorScheme),
           const Divider(height: 24),
-          _buildFeatureRow('Breed', breed, breedMatch, textTheme),
+          _buildFeatureRow('Breed', breed, breedMatch, textTheme, colorScheme),
           const Divider(height: 24),
-          _buildFeatureRow('Color', color, colorMatch, textTheme),
+          _buildFeatureRow('Color', color, colorMatch, textTheme, colorScheme),
         ],
       ),
     );
   }
 
-  Widget _buildFeatureRow(
-      String label, String value, bool matches, TextTheme textTheme) {
+  Widget _buildFeatureRow(String label, String value, bool isMatch,
+      TextTheme textTheme, ColorScheme colorScheme) {
     return Row(
       children: [
         Expanded(
@@ -461,7 +464,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           child: Text(
             label,
             style: textTheme.bodyLarge?.copyWith(
-              color: secondaryTextColor,
+              color: colorScheme.secondary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -471,7 +474,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           child: Text(
             value,
             style: textTheme.bodyLarge?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -479,7 +482,7 @@ class AIMatchResultsScreen extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: matches
+            color: isMatch
                 ? Colors.green.withOpacity(0.1)
                 : Colors.grey.withOpacity(0.1),
             borderRadius: BorderRadius.circular(12),
@@ -488,15 +491,15 @@ class AIMatchResultsScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                matches ? Icons.check_circle : Icons.cancel,
+                isMatch ? Icons.check_circle : Icons.cancel,
                 size: 16,
-                color: matches ? Colors.green : Colors.grey,
+                color: isMatch ? Colors.green : Colors.grey,
               ),
               const SizedBox(width: 4),
               Text(
-                matches ? 'Match' : 'No Match',
+                isMatch ? 'Match' : 'No Match',
                 style: textTheme.bodySmall?.copyWith(
-                  color: matches ? Colors.green : Colors.grey,
+                  color: isMatch ? Colors.green : Colors.grey,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -507,13 +510,15 @@ class AIMatchResultsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDescriptionsSection(TextTheme textTheme) {
+  Widget _buildDescriptionsSection(
+      TextTheme textTheme, ColorScheme colorScheme) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1),
+        border:
+            Border.all(color: colorScheme.surfaceContainerHighest, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -531,7 +536,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                 width: 4,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: primaryButtonColor,
+                  color: colorScheme.primary,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -539,7 +544,7 @@ class AIMatchResultsScreen extends StatelessWidget {
               Text(
                 'AI Descriptions',
                 style: textTheme.titleLarge?.copyWith(
-                  color: primaryTextColor,
+                  color: colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -551,6 +556,7 @@ class AIMatchResultsScreen extends StatelessWidget {
             matchResult['owner_description'] ?? 'No description available',
             Colors.red.withOpacity(0.1),
             textTheme,
+            colorScheme,
           ),
           const SizedBox(height: 12),
           _buildDescriptionCard(
@@ -558,20 +564,22 @@ class AIMatchResultsScreen extends StatelessWidget {
             matchResult['finder_description'] ?? 'No description available',
             Colors.green.withOpacity(0.1),
             textTheme,
+            colorScheme,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDescriptionCard(
-      String title, String description, Color bgColor, TextTheme textTheme) {
+  Widget _buildDescriptionCard(String title, String description, Color bgColor,
+      TextTheme textTheme, ColorScheme colorScheme) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor, width: 1),
+        border:
+            Border.all(color: colorScheme.surfaceContainerHighest, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -579,7 +587,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           Text(
             title,
             style: textTheme.bodyMedium?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -587,7 +595,7 @@ class AIMatchResultsScreen extends StatelessWidget {
           Text(
             description,
             style: textTheme.bodyMedium?.copyWith(
-              color: secondaryTextColor,
+              color: colorScheme.secondary,
             ),
           ),
         ],
@@ -595,12 +603,12 @@ class AIMatchResultsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow(
-      IconData icon, String label, String value, TextTheme textTheme) {
+  Widget _buildInfoRow(IconData icon, String label, String value,
+      TextTheme textTheme, ColorScheme colorScheme) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: inputBgColor.withOpacity(0.5),
+        color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -609,10 +617,10 @@ class AIMatchResultsScreen extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: primaryButtonColor.withOpacity(0.1),
+              color: colorScheme.primary.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: primaryButtonColor, size: 20),
+            child: Icon(icon, color: colorScheme.primary, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -622,7 +630,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                 Text(
                   label,
                   style: textTheme.bodySmall?.copyWith(
-                    color: secondaryTextColor,
+                    color: colorScheme.secondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -630,7 +638,7 @@ class AIMatchResultsScreen extends StatelessWidget {
                 Text(
                   value,
                   style: textTheme.bodyMedium?.copyWith(
-                    color: primaryTextColor,
+                    color: colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -641,13 +649,14 @@ class AIMatchResultsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButton(BuildContext context, bool isMatch) {
+  Widget _buildActionButton(
+      BuildContext context, bool isMatch, ColorScheme colorScheme) {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
         onPressed: () => Navigator.of(context).pop(isMatch),
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryButtonColor,
+          backgroundColor: colorScheme.primary,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(

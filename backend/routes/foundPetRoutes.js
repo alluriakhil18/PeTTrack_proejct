@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const multer = require('multer');
 const { firebaseStorage } = require('../config/firebase');
 const { upload } = require('../utils/middleware');
+const notificationService = require('../services/notificationService');
 
 // Create a schema for found pet reports
 const foundPetReportSchema = new mongoose.Schema({
@@ -168,8 +169,70 @@ router.post('/report', async (req, res) => {
 
     console.log('Found pet report created successfully:', report._id);
 
-    // Optionally, you could notify the pet owner here
-    // TODO: Add notification logic (email, push notification, etc.)
+    // Send notification to the pet owner
+    try {
+      // Get the Pet model
+      const Pet = mongoose.model('Pet');
+      const User = mongoose.model('User');
+      
+      // Find the pet and populate owner information
+      const pet = await Pet.findById(petId).populate('ownerId');
+      
+      if (pet && pet.ownerId) {
+        const owner = pet.ownerId;
+        
+        // Get reporter information
+        const reporter = await User.findById(reporterId);
+        
+        // Check if owner has notifications enabled and has FCM token
+        if (owner.notifications && owner.notifications.push) {
+          console.log('Sending notification to pet owner:', owner.email);
+          
+          // Send notification with complete reporter information
+          await notificationService.notifyPetFound(
+            {
+              userId: owner._id.toString(),
+              fcmToken: owner.fcmToken,
+              name: owner.name
+            },
+            {
+              petId: pet._id.toString(),
+              petName: pet.petName,
+              petType: pet.petType
+            },
+            {
+              reportId: report._id.toString(),
+              foundLocation: foundLocation
+            },
+            reporter ? {
+              userId: reporter._id.toString(),
+              name: reporter.name,
+              email: reporter.email,
+              phone: reporter.phone,
+              profileImage: reporter.profileImage
+            } : {}
+          );
+          
+          console.log('✅ Notification sent to owner successfully');
+        } else {
+          console.log('⚠️ Owner notifications disabled or FCM token not available');
+        }
+        
+        // Send confirmation notification to reporter if they have FCM token
+        if (reporter && reporter.fcmToken) {
+          await notificationService.notifyReportReceived(
+            reporter.fcmToken,
+            pet.petName
+          );
+          console.log('✅ Confirmation sent to reporter');
+        }
+      } else {
+        console.log('⚠️ Pet or owner not found for notification');
+      }
+    } catch (notificationError) {
+      // Log error but don't fail the request
+      console.error('❌ Error sending notification:', notificationError);
+    }
 
     res.status(201).json({
       success: true,

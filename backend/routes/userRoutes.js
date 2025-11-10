@@ -168,7 +168,7 @@ router.post('/google-auth', async (req, res) => {
 });
 
 // @route   POST /api/users/register
-// @desc    Register a new user
+// @desc    Register a new user (with optional Firebase authentication)
 // @access  Public
 router.post('/register', upload.single('profileImage'), validateUserRegistration, handleValidationErrors, async (req, res) => {
   try {
@@ -177,18 +177,26 @@ router.post('/register', upload.single('profileImage'), validateUserRegistration
       email,
       phone,
       password,
-      address
+      address,
+      firebaseUid,
+      authProvider
     } = req.body;
+
+    console.log('Registration request:', { name, email, phone, firebaseUid, authProvider });
 
     // Check if user already exists
     const existingUser = await User.findOne({
-      $or: [{ email: email.toLowerCase() }, { phone }]
+      $or: [
+        { email: email.toLowerCase() },
+        phone ? { phone } : null,
+        firebaseUid ? { firebaseUid } : null
+      ].filter(Boolean)
     });
 
     if (existingUser) {
       return res.status(400).json({
         success: false,
-        message: 'User with this email or phone number already exists'
+        message: 'User with this email, phone number, or Firebase UID already exists'
       });
     }
 
@@ -197,8 +205,15 @@ router.post('/register', upload.single('profileImage'), validateUserRegistration
       name,
       email: email.toLowerCase(),
       phone,
-      password
+      password,
+      authProvider: authProvider || 'email',
+      isEmailVerified: false
     };
+
+    // Add Firebase UID if provided
+    if (firebaseUid) {
+      userData.firebaseUid = firebaseUid;
+    }
 
     // Add address if provided
     if (address) {
@@ -227,6 +242,12 @@ router.post('/register', upload.single('profileImage'), validateUserRegistration
     const userResponse = user.toObject();
     delete userResponse.password;
 
+    console.log('User registered successfully:', {
+      _id: userResponse._id,
+      email: userResponse.email,
+      firebaseUid: userResponse.firebaseUid
+    });
+
     res.status(201).json({
       success: true,
       message: 'User registered successfully',
@@ -244,7 +265,7 @@ router.post('/register', upload.single('profileImage'), validateUserRegistration
 });
 
 // @route   POST /api/users/login
-// @desc    Login user with email
+// @desc    Login user with email (supports both Firebase and legacy users)
 // @access  Public
 router.post('/login', async (req, res) => {
   try {
@@ -258,13 +279,33 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    console.log('Login attempt for email:', email);
+
     // Find user by email and include password
     const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
 
     if (!user) {
+      console.log('User not found with email:', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
+      });
+    }
+
+    // Check if this is a Google user trying to login with password
+    if (user.authProvider === 'google') {
+      return res.status(401).json({
+        success: false,
+        message: 'This account uses Google Sign-In. Please use Google to login.'
+      });
+    }
+
+    // Check if password exists (should exist for email/phone users)
+    if (!user.password) {
+      console.error('User has no password set:', user.email);
+      return res.status(500).json({
+        success: false,
+        message: 'Account configuration error. Please contact support.'
       });
     }
 
@@ -272,6 +313,7 @@ router.post('/login', async (req, res) => {
     const isPasswordCorrect = await user.correctPassword(password, user.password);
 
     if (!isPasswordCorrect) {
+      console.log('Incorrect password for user:', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
@@ -284,6 +326,12 @@ router.post('/login', async (req, res) => {
     // Remove password from response
     const userResponse = user.toObject();
     delete userResponse.password;
+
+    console.log('Login successful for user:', {
+      _id: userResponse._id,
+      email: userResponse.email,
+      authProvider: userResponse.authProvider
+    });
 
     res.json({
       success: true,
@@ -607,6 +655,49 @@ router.post('/:id/update-notifications', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error updating notification preferences',
+      error: error.message
+    });
+  }
+});
+
+// @route   POST /api/users/:id/update-fcm-token
+// @desc    Update user FCM token for push notifications
+// @access  Public (will add auth later)
+router.post('/:id/update-fcm-token', async (req, res) => {
+  try {
+    const { fcmToken } = req.body;
+
+    if (!fcmToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'FCM token is required'
+      });
+    }
+
+    const user = await User.findById(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    user.fcmToken = fcmToken;
+    await user.save();
+
+    console.log('✅ FCM token updated for user:', user.email);
+
+    res.json({
+      success: true,
+      message: 'FCM token updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Error updating FCM token:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating FCM token',
       error: error.message
     });
   }

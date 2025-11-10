@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'dart:io';
 import '../widgets/custom_notifications.dart';
 import '../services/pet_service.dart';
@@ -32,95 +31,70 @@ class ReportSummaryScreen extends StatefulWidget {
 class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
   bool _isSubmitting = false;
 
-  // --- Style Constants ---
-  static const Color bgColor = Color(0xFFFCFAF8);
-  static const Color primaryTextColor = Color(0xFF1C150D);
-  static const Color secondaryTextColor = Color(0xFF9C7649);
-  static const Color primaryButtonColor = Color(0xFFF2870C);
-  static const Color cardBgColor = Color(0xFFF4EEE7);
-
   @override
   Widget build(BuildContext context) {
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme(
-      Theme.of(context).textTheme,
-    );
+    final colorScheme = Theme.of(context).colorScheme;
 
-    return Theme(
-      data: Theme.of(context).copyWith(textTheme: textTheme),
-      child: Scaffold(
-        backgroundColor: bgColor,
-        appBar: AppBar(
-          backgroundColor: bgColor,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back,
-              color: primaryTextColor,
-              size: 24,
-            ),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          title: Text(
-            'Report Summary',
-            style: textTheme.titleLarge?.copyWith(
-              color: primaryTextColor,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          centerTitle: true,
-          actions: const [SizedBox(width: 56)],
+    return Scaffold(
+      backgroundColor: colorScheme.surface,
+      appBar: AppBar(
+        title: const Text(
+          'Report Summary',
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Pet Header
-              _buildPetHeader(),
-              const SizedBox(height: 24),
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Pet Header
+            _buildPetHeader(),
+            const SizedBox(height: 24),
 
-              // Report Details Section
-              _buildSectionTitle('Report Details'),
-              const SizedBox(height: 12),
-              _buildReportDetailsCard(),
-              const SizedBox(height: 24),
+            // Report Details Section
+            _buildSectionTitle('Report Details'),
+            const SizedBox(height: 12),
+            _buildReportDetailsCard(),
+            const SizedBox(height: 24),
 
-              // Uploaded Photos Section
-              _buildSectionTitle('Uploaded Photos (${widget.photos.length})'),
-              const SizedBox(height: 12),
-              _buildPhotosGallery(),
-              const SizedBox(height: 24),
+            // Uploaded Photos Section
+            _buildSectionTitle('Uploaded Photos (${widget.photos.length})'),
+            const SizedBox(height: 12),
+            _buildPhotosGallery(),
+            const SizedBox(height: 24),
 
-              // AI Analysis Results Section
-              _buildSectionTitle('AI Analysis Results'),
-              const SizedBox(height: 12),
-              _buildAIResultsCard(),
-              const SizedBox(height: 32),
+            // AI Analysis Results Section
+            _buildSectionTitle('AI Analysis Results'),
+            const SizedBox(height: 12),
+            _buildAIResultsCard(),
+            const SizedBox(height: 32),
 
-              // Submit Button
-              _buildSubmitButton(),
-              const SizedBox(height: 16),
-            ],
-          ),
+            // Submit Button
+            _buildSubmitButton(),
+            const SizedBox(height: 16),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildPetHeader() {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF4A90E2), Color(0xFF357ABD)],
+        gradient: LinearGradient(
+          colors: [colorScheme.primary, colorScheme.primary.withOpacity(0.8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4A90E2).withValues(alpha: 0.3),
+            color: colorScheme.primary.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -174,21 +148,23 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
   }
 
   Widget _buildSectionTitle(String title) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Row(
       children: [
         Container(
           width: 4,
           height: 24,
           decoration: BoxDecoration(
-            color: primaryButtonColor,
+            color: colorScheme.primary,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
         const SizedBox(width: 8),
         Text(
           title,
-          style: const TextStyle(
-            color: primaryTextColor,
+          style: TextStyle(
+            color: colorScheme.onSurface,
             fontSize: 20,
             fontWeight: FontWeight.bold,
             fontFamily: 'Plus Jakarta Sans',
@@ -235,7 +211,7 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
               icon: Icons.notes,
               label: 'Additional Notes',
               value: widget.additionalNotes,
-              iconColor: secondaryTextColor,
+              iconColor: Colors.grey.shade600,
             ),
           ],
         ],
@@ -249,6 +225,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
     required String value,
     required Color iconColor,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -267,8 +245,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  color: secondaryTextColor,
+                style: TextStyle(
+                  color: colorScheme.secondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   fontFamily: 'Plus Jakarta Sans',
@@ -277,8 +255,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
               const SizedBox(height: 4),
               Text(
                 value,
-                style: const TextStyle(
-                  color: primaryTextColor,
+                style: TextStyle(
+                  color: colorScheme.onSurface,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'Plus Jakarta Sans',
@@ -384,10 +362,10 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
           children: [
             const Icon(Icons.info_outline, color: Colors.orange, size: 48),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'AI Analysis Not Available',
               style: TextStyle(
-                color: primaryTextColor,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Plus Jakarta Sans',
@@ -400,8 +378,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
                   : widget.aiAnalysisResults['message']?.toString() ??
                       'The AI model was not available at the time of reporting. Your report will still be submitted.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: secondaryTextColor,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.secondary,
                 fontSize: 13,
                 fontFamily: 'Plus Jakarta Sans',
               ),
@@ -438,6 +416,7 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
   }
 
   Widget _buildFinderDescriptionCard(Map<String, dynamic> description) {
+    final colorScheme = Theme.of(context).colorScheme;
     // API returns: description, detected_species, detected_breed, detected_color, match
     final caption =
         description['description'] as String? ?? 'No description available';
@@ -461,15 +440,15 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF6A11CB), Color(0xFF2575FC)],
+        gradient: LinearGradient(
+          colors: [colorScheme.primary, colorScheme.primary.withOpacity(0.8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6A11CB).withValues(alpha: 0.3),
+            color: colorScheme.primary.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -581,6 +560,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
   }
 
   Widget _buildMatchResultCard(Map<String, dynamic> match, int matchNumber) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     // API returns: similarity_percentage, match, finder_description, owner_description,
     // species, breed, color, species_match, breed_match, color_match
     final similarity = (match['similarity_percentage'] ?? 0.0) as num;
@@ -681,8 +662,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
                   children: [
                     Text(
                       'Owner Photo #$matchNumber',
-                      style: const TextStyle(
-                        color: primaryTextColor,
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Plus Jakarta Sans',
@@ -752,10 +733,10 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
 
           // Feature Comparison
           if (finderFeatures.isNotEmpty || ownerFeatures.isNotEmpty) ...[
-            const Text(
+            Text(
               'Feature Comparison',
               style: TextStyle(
-                color: secondaryTextColor,
+                color: colorScheme.secondary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Plus Jakarta Sans',
@@ -782,10 +763,10 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
 
           // Descriptions
           if (finderDesc.isNotEmpty || ownerDesc.isNotEmpty) ...[
-            const Text(
+            Text(
               'AI Descriptions',
               style: TextStyle(
-                color: secondaryTextColor,
+                color: colorScheme.secondary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Plus Jakarta Sans',
@@ -796,16 +777,17 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: cardBgColor.withValues(alpha: 0.5),
+                  color: colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       '📸 Found Pet:',
                       style: TextStyle(
-                        color: secondaryTextColor,
+                        color: colorScheme.secondary,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Plus Jakarta Sans',
@@ -814,8 +796,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
                     const SizedBox(height: 4),
                     Text(
                       finderDesc,
-                      style: const TextStyle(
-                        color: primaryTextColor,
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
                         fontSize: 12,
                         height: 1.4,
                         fontFamily: 'Plus Jakarta Sans',
@@ -830,16 +812,17 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: cardBgColor.withValues(alpha: 0.5),
+                  color: colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       '🏠 Owner Photo:',
                       style: TextStyle(
-                        color: secondaryTextColor,
+                        color: colorScheme.secondary,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Plus Jakarta Sans',
@@ -848,8 +831,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
                     const SizedBox(height: 4),
                     Text(
                       ownerDesc,
-                      style: const TextStyle(
-                        color: primaryTextColor,
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
                         fontSize: 12,
                         height: 1.4,
                         fontFamily: 'Plus Jakarta Sans',
@@ -867,6 +850,7 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
 
   Widget _buildFeatureComparison(
       String feature, dynamic finderValue, dynamic ownerValue) {
+    final colorScheme = Theme.of(context).colorScheme;
     final bool isMatch = finderValue != null &&
         ownerValue != null &&
         finderValue.toString().toLowerCase() ==
@@ -879,8 +863,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
           Expanded(
             child: Text(
               feature,
-              style: const TextStyle(
-                color: secondaryTextColor,
+              style: TextStyle(
+                color: colorScheme.secondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 fontFamily: 'Plus Jakarta Sans',
@@ -894,8 +878,8 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
                 Expanded(
                   child: Text(
                     finderValue?.toString() ?? 'N/A',
-                    style: const TextStyle(
-                      color: primaryTextColor,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
                       fontSize: 12,
                       fontFamily: 'Plus Jakarta Sans',
                     ),
@@ -904,14 +888,15 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
                 ),
                 Icon(
                   isMatch ? Icons.check_circle : Icons.arrow_forward,
-                  color: isMatch ? const Color(0xFF4CAF50) : secondaryTextColor,
+                  color:
+                      isMatch ? const Color(0xFF4CAF50) : colorScheme.secondary,
                   size: 16,
                 ),
                 Expanded(
                   child: Text(
                     ownerValue?.toString() ?? 'N/A',
-                    style: const TextStyle(
-                      color: primaryTextColor,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
                       fontSize: 12,
                       fontFamily: 'Plus Jakarta Sans',
                     ),
@@ -930,16 +915,12 @@ class _ReportSummaryScreenState extends State<ReportSummaryScreen> {
     return SizedBox(
       width: double.infinity,
       height: 56,
-      child: ElevatedButton(
+      child: FilledButton(
         onPressed: _isSubmitting ? null : _submitReport,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primaryButtonColor,
-          foregroundColor: primaryTextColor,
+        style: FilledButton.styleFrom(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          elevation: 4,
-          shadowColor: primaryButtonColor.withValues(alpha: 0.4),
         ),
         child: _isSubmitting
             ? const SizedBox(

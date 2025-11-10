@@ -7,9 +7,13 @@ import 'pets_screen.dart';
 import 'home_screen.dart';
 import 'post_lost_pet_screen.dart';
 import 'post_found_pet_screen.dart';
+import 'notifications_screen.dart';
 import '../services/user_service.dart';
 import '../services/auth_service.dart';
 import 'welcome_screen.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -24,11 +28,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
   Map<String, dynamic>? _userData;
   bool _isLoading = true;
+  int _unreadNotificationCount = 0;
 
   @override
   void initState() {
     super.initState();
     _loadUserData();
+    _loadUnreadNotificationCount();
+  }
+
+  Future<void> _loadUnreadNotificationCount() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('user_id');
+      final baseUrl = prefs.getString('base_url') ?? 'http://10.0.2.2:3000';
+
+      if (userId == null) return;
+
+      final url = Uri.parse('$baseUrl/api/notifications/unread-count/$userId');
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success']) {
+          setState(() {
+            _unreadNotificationCount = data['unreadCount'] ?? 0;
+          });
+        }
+      }
+    } catch (e) {
+      print('Error loading unread notification count: $e');
+    }
   }
 
   Future<void> _loadUserData() async {
@@ -90,673 +120,648 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFCFAF8),
-      body: Column(
-        children: [
-          // Main content
-          Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: Color(0xFF1C150D),
-                    ),
-                  )
-                : _userData == null
-                    ? const Center(
-                        child: Text(
-                          'Please log in to view your profile',
-                          style: TextStyle(
-                            color: Color(0xFF1C150D),
-                            fontSize: 16,
-                            fontFamily: 'Plus Jakarta Sans',
-                          ),
+      backgroundColor: colorScheme.surface,
+      body: _isLoading
+          ? Center(
+              child: CircularProgressIndicator(
+                color: colorScheme.primary,
+              ),
+            )
+          : _userData == null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.person_off_outlined,
+                        size: 80,
+                        color: colorScheme.onSurfaceVariant.withOpacity(0.5),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Please log in to view your profile',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colorScheme.onSurface,
                         ),
-                      )
-                    : SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      ),
+                    ],
+                  ),
+                )
+              : CustomScrollView(
+                  slivers: [
+                    // Premium Header with Cover Photo Effect
+                    SliverAppBar(
+                      expandedHeight: 320,
+                      floating: false,
+                      pinned: true,
+                      stretch: true,
+                      backgroundColor: colorScheme.primary,
+                      leading: Container(
+                        margin: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surface.withOpacity(0.9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: colorScheme.onSurface,
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                      flexibleSpace: FlexibleSpaceBar(
+                        stretchModes: const [
+                          StretchMode.zoomBackground,
+                          StretchMode.blurBackground,
+                        ],
+                        background: Stack(
+                          fit: StackFit.expand,
                           children: [
-                            // Header with back arrow and title
+                            // Gradient Background
                             Container(
-                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                              child: Row(
-                                children: [
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.of(context).pop();
-                                    },
-                                    child: Container(
-                                      width: 48,
-                                      height: 48,
-                                      decoration: const BoxDecoration(
-                                        color: Colors.transparent,
-                                      ),
-                                      child: const Icon(
-                                        Icons.arrow_back,
-                                        color: Color(0xFF1C150D),
-                                        size: 24,
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Container(
-                                      padding: const EdgeInsets.only(right: 48),
-                                      child: const Text(
-                                        'Profile',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: Color(0xFF1C150D),
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          fontFamily: 'Plus Jakarta Sans',
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    colorScheme.primary,
+                                    colorScheme.primary.withOpacity(0.8),
+                                    colorScheme.primaryContainer,
+                                  ],
+                                ),
                               ),
                             ),
-
-                            // Profile section
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                children: [
-                                  // Profile image and name - centered
-                                  Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        width: 128,
-                                        height: 128,
+                            // Pattern Overlay
+                            Positioned.fill(
+                              child: Opacity(
+                                opacity: 0.1,
+                                child: Image.asset(
+                                  'assets/images/pattern.png',
+                                  repeat: ImageRepeat.repeat,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Container();
+                                  },
+                                ),
+                              ),
+                            ),
+                            // Profile Content
+                            Positioned(
+                              bottom: 0,
+                              left: 0,
+                              right: 0,
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.fromLTRB(24, 40, 24, 24),
+                                child: Column(
+                                  children: [
+                                    // Profile Image with Premium Styling
+                                    Hero(
+                                      tag: 'profile_image',
+                                      child: Container(
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          image: _userData!['profileImage'] !=
-                                                      null &&
-                                                  _userData!['profileImage']
-                                                      .isNotEmpty
-                                              ? DecorationImage(
-                                                  image: NetworkImage(
-                                                      _userData![
-                                                          'profileImage']),
-                                                  fit: BoxFit.cover,
-                                                )
-                                              : null,
-                                        ),
-                                        child: _userData!['profileImage'] ==
-                                                    null ||
-                                                _userData!['profileImage']
-                                                    .isEmpty
-                                            ? const Icon(
-                                                Icons.person,
-                                                size: 64,
-                                                color: Color(0xFF9C7649),
-                                              )
-                                            : null,
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        _userData!['name'] ?? 'Unknown User',
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Color(0xFF1C150D),
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.bold,
-                                          fontFamily: 'Plus Jakarta Sans',
-                                        ),
-                                      ),
-                                      if (_userData!['authProvider'] != null)
-                                        Container(
-                                          margin: const EdgeInsets.only(top: 8),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 12, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: _userData!['authProvider'] ==
-                                                    'google'
-                                                ? const Color(0xFF4285F4)
-                                                : const Color(0xFF34A853),
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                          ),
-                                          child: Text(
-                                            _userData!['authProvider'] ==
-                                                    'google'
-                                                ? 'Google Account'
-                                                : 'Email Account',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                              fontFamily: 'Plus Jakarta Sans',
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color:
+                                                  Colors.black.withOpacity(0.3),
+                                              blurRadius: 30,
+                                              offset: const Offset(0, 10),
+                                              spreadRadius: 5,
                                             ),
-                                          ),
+                                          ],
                                         ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Account section
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                              child: Text(
-                                'Account',
-                                style: TextStyle(
-                                  color: Color(0xFF1C150D),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Plus Jakarta Sans',
-                                ),
-                              ),
-                            ),
-
-                            // Email item
-                            if (_userData!['email'] != null &&
-                                _userData!['email'].isNotEmpty)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 48,
-                                      height: 48,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF4EEE7),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(
-                                        Icons.email_outlined,
-                                        color: Color(0xFF1C150D),
-                                        size: 24,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const Text(
-                                          'Email',
-                                          style: TextStyle(
-                                            color: Color(0xFF1C150D),
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w500,
-                                            fontFamily: 'Plus Jakarta Sans',
-                                          ),
-                                        ),
-                                        Text(
-                                          _userData!['email'],
-                                          style: const TextStyle(
-                                            color: Color(0xFF9C7649),
-                                            fontSize: 14,
-                                            fontFamily: 'Plus Jakarta Sans',
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                            // Phone item
-                            if (_userData!['phone'] != null &&
-                                _userData!['phone'].isNotEmpty)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 48,
-                                      height: 48,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF4EEE7),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(
-                                        Icons.phone_outlined,
-                                        color: Color(0xFF1C150D),
-                                        size: 24,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const Text(
-                                          'Phone',
-                                          style: TextStyle(
-                                            color: Color(0xFF1C150D),
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w500,
-                                            fontFamily: 'Plus Jakarta Sans',
-                                          ),
-                                        ),
-                                        Text(
-                                          _userData!['phone'],
-                                          style: const TextStyle(
-                                            color: Color(0xFF9C7649),
-                                            fontSize: 14,
-                                            fontFamily: 'Plus Jakarta Sans',
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                            // My Pets item
-                            GestureDetector(
-                              onTap: () {
-                                // Navigate to Pets Screen
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const PetsScreen(),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 48,
-                                      height: 48,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF4EEE7),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(
-                                        Icons.pets,
-                                        color: Color(0xFF1C150D),
-                                        size: 24,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    const Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'My Pets',
-                                            style: TextStyle(
-                                              color: Color(0xFF1C150D),
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w500,
-                                              fontFamily: 'Plus Jakarta Sans',
+                                        child: Stack(
+                                          children: [
+                                            Container(
+                                              width: 140,
+                                              height: 140,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: Colors.white,
+                                                  width: 5,
+                                                ),
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                  colors: [
+                                                    Colors.white
+                                                        .withOpacity(0.3),
+                                                    Colors.transparent,
+                                                  ],
+                                                ),
+                                              ),
+                                              child: CircleAvatar(
+                                                radius: 67,
+                                                backgroundColor: Colors.white,
+                                                backgroundImage: _userData![
+                                                                'profileImage'] !=
+                                                            null &&
+                                                        _userData![
+                                                                'profileImage']
+                                                            .isNotEmpty
+                                                    ? NetworkImage(_userData![
+                                                        'profileImage'])
+                                                    : null,
+                                                child: _userData![
+                                                                'profileImage'] ==
+                                                            null ||
+                                                        _userData![
+                                                                'profileImage']
+                                                            .isEmpty
+                                                    ? Icon(
+                                                        Icons.person_rounded,
+                                                        size: 70,
+                                                        color:
+                                                            colorScheme.primary,
+                                                      )
+                                                    : null,
+                                              ),
                                             ),
-                                          ),
-                                          Text(
-                                            'Manage your pet profiles',
-                                            style: TextStyle(
-                                              color: Color(0xFF9C7649),
-                                              fontSize: 14,
-                                              fontFamily: 'Plus Jakarta Sans',
+                                            // Verified/Online Badge
+                                            Positioned(
+                                              bottom: 8,
+                                              right: 8,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.all(6),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.green,
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: Colors.white,
+                                                    width: 3,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Colors.green
+                                                          .withOpacity(0.5),
+                                                      blurRadius: 8,
+                                                      spreadRadius: 2,
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: const Icon(
+                                                  Icons.check_rounded,
+                                                  color: Colors.white,
+                                                  size: 18,
+                                                ),
+                                              ),
                                             ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                    // Name with better styling
+                                    Text(
+                                      _userData!['name'] ?? 'Unknown User',
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.headlineMedium
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                        fontSize: 28,
+                                        letterSpacing: -0.5,
+                                        shadows: [
+                                          Shadow(
+                                            color:
+                                                Colors.black.withOpacity(0.3),
+                                            offset: const Offset(0, 2),
+                                            blurRadius: 4,
                                           ),
                                         ],
                                       ),
                                     ),
-                                    const Icon(
-                                      Icons.arrow_forward_ios,
-                                      color: Color(0xFF9C7649),
-                                      size: 16,
-                                    ),
+                                    const SizedBox(height: 12),
+                                    // Auth Provider Badge
+                                    if (_userData!['authProvider'] != null)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 20,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.25),
+                                          borderRadius:
+                                              BorderRadius.circular(24),
+                                          border: Border.all(
+                                            color:
+                                                Colors.white.withOpacity(0.4),
+                                            width: 1.5,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color:
+                                                  Colors.black.withOpacity(0.1),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ],
+                                        ),
+                                        // Child: Row(
+                                        //   mainAxisSize: MainAxisSize.min,
+                                        //   children: [
+                                        //     Container(
+                                        //       padding: const EdgeInsets.all(4),
+                                        //       decoration: BoxDecoration(
+                                        //         color: Colors.white,
+                                        //         shape: BoxShape.circle,
+                                        //       ),
+                                        //       child: Icon(
+                                        //         _userData!['authProvider'] ==
+                                        //                 'google'
+                                        //             ? Icons.g_mobiledata_rounded
+                                        //             : Icons.email_rounded,
+                                        //         size: 16,
+                                        //         color: _userData![
+                                        //                     'authProvider'] ==
+                                        //                 'google'
+                                        //             ? const Color(0xFF4285F4)
+                                        //             : colorScheme.primary,
+                                        //       ),
+                                        //     ),
+                                        //     const SizedBox(width: 8),
+                                        //     Text(
+                                        //       _userData!['authProvider'] ==
+                                        //               'google'
+                                        //           ? 'Google Account'
+                                        //           : 'Email Account',
+                                        //       style: const TextStyle(
+                                        //         color: Colors.white,
+                                        //         fontSize: 13,
+                                        //         fontWeight: FontWeight.w600,
+                                        //         letterSpacing: 0.3,
+                                        //       ),
+                                        //     ),
+                                        //   ],
+                                        // ),
+                                      ),
                                   ],
-                                ),
-                              ),
-                            ),
-
-                            // Posts section
-                            // const Padding(
-                            //   padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                            //   child: Text(
-                            //     'Posts',
-                            //     style: TextStyle(
-                            //       color: Color(0xFF1C150D),
-                            //       fontSize: 18,
-                            //       fontWeight: FontWeight.bold,
-                            //       fontFamily: 'Plus Jakarta Sans',
-                            //     ),
-                            //   ),
-                            // ),
-
-                            // My Posts item
-                            // Container(
-                            //   padding: const EdgeInsets.symmetric(
-                            //     horizontal: 16,
-                            //     vertical: 8,
-                            //   ),
-                            //   child: Row(
-                            //     children: [
-                            //       Container(
-                            //         width: 40,
-                            //         height: 40,
-                            //         decoration: BoxDecoration(
-                            //           color: const Color(0xFFF4EEE7),
-                            //           borderRadius: BorderRadius.circular(8),
-                            //         ),
-                            //         child: const Icon(
-                            //           Icons.description_outlined,
-                            //           color: Color(0xFF1C150D),
-                            //           size: 24,
-                            //         ),
-                            //       ),
-                            //       const SizedBox(width: 16),
-                            //       const Expanded(
-                            //         child: Text(
-                            //           'My Posts',
-                            //           style: TextStyle(
-                            //             color: Color(0xFF1C150D),
-                            //             fontSize: 16,
-                            //             fontFamily: 'Plus Jakarta Sans',
-                            //           ),
-                            //         ),
-                            //       ),
-                            //     ],
-                            //   ),
-                            // ),
-
-                            // Settings section
-                            // const Padding(
-                            //   padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                            //   child: Text(
-                            //     'Settings',
-                            //     style: TextStyle(
-                            //       color: Color(0xFF1C150D),
-                            //       fontSize: 18,
-                            //       fontWeight: FontWeight.bold,
-                            //       fontFamily: 'Plus Jakarta Sans',
-                            //     ),
-                            //   ),
-                            // ),
-
-                            // Notifications item
-                            // Container(
-                            //   padding: const EdgeInsets.symmetric(
-                            //     horizontal: 16,
-                            //     vertical: 8,
-                            //   ),
-                            //   child: Row(
-                            //     children: [
-                            //       Container(
-                            //         width: 40,
-                            //         height: 40,
-                            //         decoration: BoxDecoration(
-                            //           color: const Color(0xFFF4EEE7),
-                            //           borderRadius: BorderRadius.circular(8),
-                            //         ),
-                            //         child: const Icon(
-                            //           Icons.notifications_outlined,
-                            //           color: Color(0xFF1C150D),
-                            //           size: 24,
-                            //         ),
-                            //       ),
-                            //       const SizedBox(width: 16),
-                            //       const Expanded(
-                            //         child: Text(
-                            //           'Notifications',
-                            //           style: TextStyle(
-                            //             color: Color(0xFF1C150D),
-                            //             fontSize: 16,
-                            //             fontFamily: 'Plus Jakarta Sans',
-                            //           ),
-                            //         ),
-                            //       ),
-                            //     ],
-                            //   ),
-                            // ),
-
-                            // Privacy item
-                            // Container(
-                            //   padding: const EdgeInsets.symmetric(
-                            //     horizontal: 16,
-                            //     vertical: 8,
-                            //   ),
-                            //   child: Row(
-                            //     children: [
-                            //       Container(
-                            //         width: 40,
-                            //         height: 40,
-                            //         decoration: BoxDecoration(
-                            //           color: const Color(0xFFF4EEE7),
-                            //           borderRadius: BorderRadius.circular(8),
-                            //         ),
-                            //         child: const Icon(
-                            //           Icons.shield_outlined,
-                            //           color: Color(0xFF1C150D),
-                            //           size: 24,
-                            //         ),
-                            //       ),
-                            //       const SizedBox(width: 16),
-                            //       const Expanded(
-                            //         child: Text(
-                            //           'Privacy',
-                            //           style: TextStyle(
-                            //             color: Color(0xFF1C150D),
-                            //             fontSize: 16,
-                            //             fontFamily: 'Plus Jakarta Sans',
-                            //           ),
-                            //         ),
-                            //       ),
-                            //     ],
-                            //   ),
-                            // ),
-
-                            SwitchListTile(
-                              title: const Text(
-                                'Dark Mode',
-                                style: TextStyle(
-                                  fontFamily: 'Plus Jakarta Sans',
-                                  fontSize: 16,
-                                ),
-                              ),
-                              value: Provider.of<ThemeProvider>(context)
-                                  .isDarkMode,
-                              onChanged: (value) {
-                                Provider.of<ThemeProvider>(context,
-                                        listen: false)
-                                    .toggleTheme(value);
-                              },
-                              activeColor: const Color(0xFF9C7649),
-                            ),
-
-                            // Logout button
-                            const SizedBox(height: 16),
-                            Container(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              child: ElevatedButton(
-                                onPressed: () async {
-                                  // Show confirmation dialog
-                                  final bool? shouldLogout =
-                                      await showDialog<bool>(
-                                    context: context,
-                                    builder: (BuildContext context) {
-                                      return AlertDialog(
-                                        title: const Text(
-                                          'Logout',
-                                          style: TextStyle(
-                                            color: Color(0xFF1C150D),
-                                            fontFamily: 'Plus Jakarta Sans',
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        content: const Text(
-                                          'Are you sure you want to logout?',
-                                          style: TextStyle(
-                                            color: Color(0xFF1C150D),
-                                            fontFamily: 'Plus Jakarta Sans',
-                                          ),
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.of(context)
-                                                    .pop(false),
-                                            child: const Text(
-                                              'Cancel',
-                                              style: TextStyle(
-                                                color: Color(0xFF9C7649),
-                                                fontFamily: 'Plus Jakarta Sans',
-                                              ),
-                                            ),
-                                          ),
-                                          ElevatedButton(
-                                            onPressed: () =>
-                                                Navigator.of(context).pop(true),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor:
-                                                  Colors.redAccent.shade700,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(5),
-                                              ),
-                                            ),
-                                            child: const Text(
-                                              'Logout',
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontFamily: 'Plus Jakarta Sans',
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  );
-
-                                  if (shouldLogout == true) {
-                                    try {
-                                      // Show loading indicator
-                                      showDialog(
-                                        context: context,
-                                        barrierDismissible: false,
-                                        builder: (BuildContext context) {
-                                          return const Center(
-                                            child: CircularProgressIndicator(
-                                              color: Color(0xFF1C150D),
-                                            ),
-                                          );
-                                        },
-                                      );
-
-                                      // Perform logout
-                                      await _authService.signOut();
-
-                                      // Close loading dialog
-                                      Navigator.of(context).pop();
-
-                                      // Navigate to welcome screen
-                                      Navigator.of(context).pushAndRemoveUntil(
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const WelcomeScreen(),
-                                        ),
-                                        (route) => false,
-                                      );
-                                    } catch (e) {
-                                      // Close loading dialog
-                                      Navigator.of(context).pop();
-
-                                      // Show error message
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Error logging out: $e',
-                                            style: const TextStyle(
-                                              fontFamily: 'Plus Jakarta Sans',
-                                            ),
-                                          ),
-                                          backgroundColor: Colors.red,
-                                        ),
-                                      );
-                                    }
-                                  }
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.redAccent.shade700,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 15, horizontal: 25),
-                                  minimumSize: const Size(double.infinity, 50),
-                                ),
-                                child: const Text(
-                                  'Logout',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'Plus Jakarta Sans',
-                                  ),
                                 ),
                               ),
                             ),
                           ],
                         ),
                       ),
-          ),
+                    ),
 
-          // Bottom Navigation Bar
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: Color(0xFFF4EEE7), width: 1),
-              ),
+                    // Content Section with Premium Cards
+                    SliverPadding(
+                      padding: const EdgeInsets.all(20),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate(
+                          [
+                            // Account Information Card - Premium Design
+                            _buildSectionCard(
+                              context,
+                              title: 'Account Information',
+                              icon: Icons.account_circle_rounded,
+                              iconColor: colorScheme.primary,
+                              children: [
+                                if (_userData!['email'] != null &&
+                                    _userData!['email'].isNotEmpty)
+                                  _buildPremiumInfoTile(
+                                    context,
+                                    icon: Icons.email_rounded,
+                                    iconColor: const Color(0xFF1976D2),
+                                    iconBgColor: const Color(0xFF1976D2)
+                                        .withOpacity(0.1),
+                                    title: 'Email Address',
+                                    subtitle: _userData!['email'],
+                                    isFirst: true,
+                                  ),
+                                if (_userData!['phone'] != null &&
+                                    _userData!['phone'].isNotEmpty)
+                                  _buildPremiumInfoTile(
+                                    context,
+                                    icon: Icons.phone_rounded,
+                                    iconColor: const Color(0xFF00897B),
+                                    iconBgColor: const Color(0xFF00897B)
+                                        .withOpacity(0.1),
+                                    title: 'Phone Number',
+                                    subtitle: _userData!['phone'],
+                                  ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // Quick Actions Card - Premium Design
+                            _buildSectionCard(
+                              context,
+                              title: 'Quick Actions',
+                              icon: Icons.flash_on_rounded,
+                              iconColor: colorScheme.secondary,
+                              children: [
+                                _buildPremiumActionTile(
+                                  context,
+                                  icon: Icons.pets_rounded,
+                                  iconColor: const Color(0xFFE91E63),
+                                  iconBgColor:
+                                      const Color(0xFFE91E63).withOpacity(0.1),
+                                  title: 'My Pets',
+                                  subtitle: 'Manage your pet profiles',
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const PetsScreen(),
+                                      ),
+                                    );
+                                  },
+                                  isFirst: true,
+                                ),
+                                _buildPremiumActionTile(
+                                  context,
+                                  icon: Icons.notifications_active_rounded,
+                                  iconColor: const Color(0xFFFF6F00),
+                                  iconBgColor:
+                                      const Color(0xFFFF6F00).withOpacity(0.1),
+                                  title: 'Notifications',
+                                  subtitle: 'Stay updated with alerts',
+                                  badge: _unreadNotificationCount > 0
+                                      ? _unreadNotificationCount
+                                      : null,
+                                  onTap: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const NotificationsScreen(),
+                                      ),
+                                    );
+                                    _loadUnreadNotificationCount();
+                                  },
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // Preferences Card - Premium Design
+                            _buildSectionCard(
+                              context,
+                              title: 'Preferences',
+                              icon: Icons.tune_rounded,
+                              iconColor: colorScheme.tertiary,
+                              children: [
+                                _buildPremiumSwitchTile(
+                                  context,
+                                  icon: Provider.of<ThemeProvider>(context)
+                                          .isDarkMode
+                                      ? Icons.dark_mode_rounded
+                                      : Icons.light_mode_rounded,
+                                  iconColor: const Color(0xFF7B1FA2),
+                                  iconBgColor:
+                                      const Color(0xFF7B1FA2).withOpacity(0.1),
+                                  title: 'Dark Mode',
+                                  subtitle: Provider.of<ThemeProvider>(context)
+                                          .isDarkMode
+                                      ? 'Dark theme enabled'
+                                      : 'Light theme enabled',
+                                  value: Provider.of<ThemeProvider>(context)
+                                      .isDarkMode,
+                                  onChanged: (value) {
+                                    Provider.of<ThemeProvider>(context,
+                                            listen: false)
+                                        .toggleTheme(value);
+                                  },
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 32),
+
+                            // Logout Button - Premium Design
+                            Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    colorScheme.errorContainer,
+                                    colorScheme.errorContainer.withOpacity(0.8),
+                                  ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: colorScheme.error.withOpacity(0.3),
+                                    blurRadius: 20,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () => _handleLogout(context),
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 20,
+                                      horizontal: 24,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color: colorScheme.error,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.logout_rounded,
+                                            color: Colors.white,
+                                            size: 22,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 16),
+                                        Text(
+                                          'Logout',
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: colorScheme.onErrorContainer,
+                                            fontSize: 18,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 32),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: _onNavigationTap,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.add_box_outlined),
+            selectedIcon: Icon(Icons.add_box),
+            label: 'Post Lost',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.add_circle_outline),
+            selectedIcon: Icon(Icons.add_circle),
+            label: 'Post Found',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Premium Section Card Builder
+  Widget _buildSectionCard(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required Color iconColor,
+    required List<Widget> children,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.shadow.withOpacity(0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Section Header
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: iconColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: iconColor,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Text(
+                  title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                  ),
+                ),
+              ],
             ),
-            child: BottomNavigationBar(
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: const Color(0xFFFCFAF8),
-              selectedItemColor: const Color(0xFF1C150D),
-              unselectedItemColor: const Color(0xFF9C7649),
-              currentIndex: _selectedIndex,
-              onTap: _onNavigationTap,
-              selectedLabelStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.015,
+          ),
+          // Section Content
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  // Premium Info Tile
+  Widget _buildPremiumInfoTile(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    required String title,
+    required String subtitle,
+    bool isFirst = false,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        border: isFirst
+            ? null
+            : Border(
+                top: BorderSide(
+                  color: colorScheme.outlineVariant.withOpacity(0.3),
+                  width: 1,
+                ),
               ),
-              unselectedLabelStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.015,
-              ),
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.home, size: 24),
-                  label: 'Home',
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: iconBgColor,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              icon,
+              color: iconColor,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.5,
+                  ),
                 ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.add_box_outlined, size: 24),
-                  label: 'Post Lost',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.add_box_outlined, size: 24),
-                  label: 'Post Found',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.person_outline, size: 24),
-                  label: 'Profile',
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -764,5 +769,319 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
+  }
+
+  // Premium Action Tile
+  Widget _buildPremiumActionTile(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    int? badge,
+    bool isFirst = false,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        border: isFirst
+            ? null
+            : Border(
+                top: BorderSide(
+                  color: colorScheme.outlineVariant.withOpacity(0.3),
+                  width: 1,
+                ),
+              ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Row(
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: iconBgColor,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: iconColor,
+                        size: 28,
+                      ),
+                    ),
+                    if (badge != null && badge > 0)
+                      Positioned(
+                        right: -6,
+                        top: -6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.error,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: colorScheme.surface,
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: colorScheme.error.withOpacity(0.4),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            badge > 99 ? '99+' : badge.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceVariant.withOpacity(0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Premium Switch Tile
+  Widget _buildPremiumSwitchTile(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: iconBgColor,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              icon,
+              color: iconColor,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeColor: colorScheme.primary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Handle Logout
+  Future<void> _handleLogout(BuildContext context) async {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    final bool? shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.errorContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.logout_rounded,
+                  color: colorScheme.error,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Text(
+                'Logout',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Are you sure you want to logout from your account?',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: colorScheme.error,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Logout'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLogout == true && context.mounted) {
+      try {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext context) {
+            return Center(
+              child: Container(
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: CircularProgressIndicator(
+                  color: colorScheme.primary,
+                ),
+              ),
+            );
+          },
+        );
+
+        await _authService.signOut();
+
+        if (context.mounted) {
+          Navigator.of(context).pop(); // Close loading dialog
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (context) => const WelcomeScreen(),
+            ),
+            (route) => false,
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          Navigator.of(context).pop(); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error logging out: $e'),
+              backgroundColor: colorScheme.error,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          );
+        }
+      }
+    }
   }
 }

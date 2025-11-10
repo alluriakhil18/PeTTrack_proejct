@@ -48,14 +48,6 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
   // Services
   final AIMatchService _aiMatchService = AIMatchService();
 
-  // --- Style Constants ---
-  static const Color bgColor = Color(0xFFFCFAF8);
-  static const Color primaryTextColor = Color(0xFF1C150D);
-  static const Color secondaryTextColor = Color(0xFF9C7649);
-  static const Color inputBgColor = Color(0xFFF4EEE7);
-  static const Color primaryButtonColor = Color(0xFFF2870C);
-  static const Color dashedBorderColor = Color(0xFFE8DCCE);
-
   @override
   void initState() {
     super.initState();
@@ -88,6 +80,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = GoogleFonts.plusJakartaSansTextTheme(
       Theme.of(context).textTheme,
     );
@@ -95,14 +88,14 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
     return Theme(
       data: Theme.of(context).copyWith(textTheme: textTheme),
       child: Scaffold(
-        backgroundColor: bgColor,
+        backgroundColor: colorScheme.surface,
         appBar: AppBar(
-          backgroundColor: bgColor,
+          backgroundColor: colorScheme.surface,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back,
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               size: 24,
             ),
             onPressed: () {
@@ -112,7 +105,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
           title: Text(
             'Report Found Pet',
             style: textTheme.titleLarge?.copyWith(
-              color: primaryTextColor,
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -131,10 +124,11 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                   padding: const EdgeInsets.all(16),
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF4EEE7).withValues(alpha: 0.5),
+                    color: colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: const Color(0xFFF4EEE7),
+                      color: colorScheme.surfaceContainerHighest,
                       width: 1,
                     ),
                   ),
@@ -199,7 +193,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                   child: Text(
                     'Photos of Found Pet',
                     style: textTheme.titleLarge?.copyWith(
-                      color: primaryTextColor,
+                      color: colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -224,8 +218,8 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                   child: ElevatedButton(
                     onPressed: _isReporting ? null : _reportFoundPet,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryButtonColor,
-                      foregroundColor: primaryTextColor,
+                      backgroundColor: colorScheme.primary,
+                      foregroundColor: colorScheme.onPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.0),
@@ -260,6 +254,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
     bool isRequired = false,
     int maxLines = 1,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Column(
@@ -269,8 +264,8 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  color: primaryTextColor,
+                style: TextStyle(
+                  color: colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),
@@ -292,12 +287,12 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
             maxLines: maxLines,
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: const TextStyle(
-                color: secondaryTextColor,
+              hintStyle: TextStyle(
+                color: colorScheme.secondary,
                 fontSize: 16,
               ),
               filled: true,
-              fillColor: inputBgColor,
+              fillColor: colorScheme.surfaceContainerHighest,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.0),
                 borderSide: BorderSide.none,
@@ -307,7 +302,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                 vertical: 14,
               ),
             ),
-            style: const TextStyle(color: primaryTextColor, fontSize: 16),
+            style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
           ),
         ],
       ),
@@ -316,8 +311,9 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
 
   // Widget for the dashed border photo uploader
   Widget _buildPhotoUploader() {
+    final colorScheme = Theme.of(context).colorScheme;
     return DottedBorder(
-      color: dashedBorderColor,
+      color: colorScheme.outlineVariant,
       strokeWidth: 2,
       dashPattern: const [6, 6],
       borderType: BorderType.RRect,
@@ -331,15 +327,15 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
               'Upload Photos',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: primaryTextColor,
+                    color: colorScheme.onSurface,
                     fontWeight: FontWeight.bold,
                   ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Add photos of the found pet to help with identification.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: primaryTextColor, fontSize: 14),
+              style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
             ),
             const SizedBox(height: 16),
             ImagePickerWidget(
@@ -700,14 +696,15 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
   }
 
   Widget _buildAIResults() {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Main Header
-        const Text(
+        Text(
           'AI Analysis Results',
           style: TextStyle(
-            color: primaryTextColor,
+            color: colorScheme.onSurface,
             fontSize: 20,
             fontWeight: FontWeight.bold,
             fontFamily: 'Plus Jakarta Sans',
@@ -723,10 +720,10 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF6A11CB).withValues(alpha: 0.1),
+              color: colorScheme.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: const Color(0xFF6A11CB),
+                color: colorScheme.primary,
                 width: 1.5,
               ),
             ),
@@ -735,7 +732,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6A11CB),
+                    color: colorScheme.primary,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Text(
@@ -868,7 +865,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                 width: 1,
               ),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -883,7 +880,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                       child: Text(
                         'Owner Photos Not Available',
                         style: TextStyle(
-                          color: primaryTextColor,
+                          color: colorScheme.onSurface,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           fontFamily: 'Plus Jakarta Sans',
@@ -896,7 +893,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                 Text(
                   'The owner has not uploaded any photos of this pet yet. The AI comparison feature (Endpoint 2) requires owner photos to perform a match analysis.',
                   style: TextStyle(
-                    color: secondaryTextColor,
+                    color: colorScheme.secondary,
                     fontSize: 14,
                     fontFamily: 'Plus Jakarta Sans',
                   ),
@@ -905,7 +902,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                 Text(
                   'You can still proceed with submitting your report based on the AI description above.',
                   style: TextStyle(
-                    color: secondaryTextColor,
+                    color: colorScheme.secondary,
                     fontSize: 13,
                     fontFamily: 'Plus Jakarta Sans',
                     fontStyle: FontStyle.italic,
@@ -1122,6 +1119,7 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
   }
 
   Widget _buildMatchResultCard(Map<String, dynamic> match, int matchNumber) {
+    final colorScheme = Theme.of(context).colorScheme;
     final similarity = (match['similarity_percentage'] ?? 0.0) as num;
     final isMatch = (match['match'] ?? false) as bool;
     final matchReason = match['match_reason'] as String? ?? 'N/A';
@@ -1199,8 +1197,8 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                   children: [
                     Text(
                       'Owner Photo #$matchNumber',
-                      style: const TextStyle(
-                        color: primaryTextColor,
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Plus Jakarta Sans',
@@ -1283,10 +1281,10 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                   children: [
                     Icon(Icons.compare_arrows, color: matchColor, size: 16),
                     const SizedBox(width: 6),
-                    const Text(
+                    Text(
                       'Feature Comparison',
                       style: TextStyle(
-                        color: secondaryTextColor,
+                        color: colorScheme.secondary,
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Plus Jakarta Sans',
@@ -1327,14 +1325,14 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                   const Divider(height: 16),
                   Row(
                     children: [
-                      const Icon(Icons.info_outline,
-                          size: 14, color: secondaryTextColor),
+                      Icon(Icons.info_outline,
+                          size: 14, color: colorScheme.secondary),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'Reason: $matchReason',
-                          style: const TextStyle(
-                            color: secondaryTextColor,
+                          style: TextStyle(
+                            color: colorScheme.secondary,
                             fontSize: 11,
                             fontStyle: FontStyle.italic,
                             fontFamily: 'Plus Jakarta Sans',
@@ -1350,13 +1348,13 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.category_outlined,
-                          size: 14, color: secondaryTextColor),
+                      Icon(Icons.category_outlined,
+                          size: 14, color: colorScheme.secondary),
                       const SizedBox(width: 6),
                       Text(
                         'Type: ${matchType.replaceAll('_', ' ')}',
-                        style: const TextStyle(
-                          color: secondaryTextColor,
+                        style: TextStyle(
+                          color: colorScheme.secondary,
                           fontSize: 11,
                           fontFamily: 'Plus Jakarta Sans',
                           fontWeight: FontWeight.w500,
@@ -1374,16 +1372,16 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF4EEE7),
+              color: colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'AI Descriptions',
                   style: TextStyle(
-                    color: secondaryTextColor,
+                    color: colorScheme.secondary,
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'Plus Jakarta Sans',
@@ -1400,8 +1398,8 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                     Expanded(
                       child: Text(
                         'Found Pet: $finderDesc',
-                        style: const TextStyle(
-                          color: primaryTextColor,
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
                           fontSize: 12,
                           fontFamily: 'Plus Jakarta Sans',
                         ),
@@ -1420,8 +1418,8 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
                     Expanded(
                       child: Text(
                         'Owner Photo: $ownerDesc',
-                        style: const TextStyle(
-                          color: primaryTextColor,
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
                           fontSize: 12,
                           fontFamily: 'Plus Jakarta Sans',
                         ),
@@ -1443,14 +1441,15 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
     bool isMatch,
     Color matchColor,
   ) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
           flex: 2,
           child: Text(
             featureName,
-            style: const TextStyle(
-              color: secondaryTextColor,
+            style: TextStyle(
+              color: colorScheme.secondary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               fontFamily: 'Plus Jakarta Sans',
@@ -1463,8 +1462,8 @@ class _ReportFoundPetScreenState extends State<ReportFoundPetScreen> {
             featureValue != 'unknown' ? featureValue : 'Not detected',
             style: TextStyle(
               color: featureValue != 'unknown'
-                  ? primaryTextColor
-                  : secondaryTextColor,
+                  ? colorScheme.onSurface
+                  : colorScheme.secondary,
               fontSize: 12,
               fontFamily: 'Plus Jakarta Sans',
             ),

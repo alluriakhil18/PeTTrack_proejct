@@ -10,12 +10,12 @@ class AIMatchService {
   String get _aiModelUrl {
     if (kIsWeb) {
       // return 'http://127.0.0.1:8000';
-      return 'http://172.19.218.45:8000';
-      // return 'http://192.168.29.159:8000';
+      // return 'http://172.19.218.45:8000';
+      return 'http://192.168.29.159:8000';
     } else {
       // For physical devices, use your computer's IP address (same as backend)
-      return 'http://172.19.218.45:8000';
-      // return 'http://192.168.29.159:8000';
+      // return 'http://172.19.218.45:8000';
+      return 'http://192.168.29.159:8000';
       // return 'http://${AuthService.getPhysicalDeviceIP()}:8000';
     }
   }

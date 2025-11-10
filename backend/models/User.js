@@ -81,6 +81,11 @@ const userSchema = new mongoose.Schema({
     default: false
   },
   
+  isEmailVerified: {
+    type: Boolean,
+    default: false
+  },
+  
   // Preferences
   notifications: {
     email: {
@@ -95,6 +100,12 @@ const userSchema = new mongoose.Schema({
       type: Boolean,
       default: true
     }
+  },
+  
+  // FCM Token for push notifications
+  fcmToken: {
+    type: String,
+    default: null
   },
   
   // Timestamps

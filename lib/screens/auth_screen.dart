@@ -42,12 +42,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   late Animation<double> _floatingAnimation;
   late Animation<double> _formAnimation;
 
-  // Style constants
-  static const Color bgColor = Color(0xFFFCFAF8);
-  static const Color primaryTextColor = Color(0xFF1C150D);
-  static const Color secondaryTextColor = Color(0xFF9C7649);
-  static const Color inputBgColor = Color(0xFFF4EEE7);
-  static const Color primaryButtonColor = Color(0xFFF2870C);
+  // Keep semantic color for Google button
   static const Color googleButtonColor = Color(0xFF4285F4);
 
   @override
@@ -135,6 +130,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     print('AuthScreen: Building auth screen');
 
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = GoogleFonts.plusJakartaSansTextTheme(
       Theme.of(context).textTheme,
     );
@@ -142,7 +138,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     return Theme(
       data: Theme.of(context).copyWith(textTheme: textTheme),
       child: Scaffold(
-        backgroundColor: bgColor,
+        backgroundColor: colorScheme.surface,
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -170,6 +166,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildTopSection() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return FadeTransition(
       opacity: _fadeAnimation,
       child: Container(
@@ -187,12 +185,12 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                     width: 60,
                     height: 60,
                     decoration: BoxDecoration(
-                      color: primaryButtonColor.withOpacity(0.1),
+                      color: colorScheme.primary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(30),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.pets,
-                      color: primaryButtonColor,
+                      color: colorScheme.primary,
                       size: 30,
                     ),
                   ),
@@ -210,7 +208,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: secondaryTextColor.withOpacity(0.1),
+                      color: colorScheme.secondary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                   ),
@@ -227,11 +225,11 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                     width: 120,
                     height: 120,
                     decoration: BoxDecoration(
-                      color: primaryButtonColor,
+                      color: colorScheme.primary,
                       borderRadius: BorderRadius.circular(60),
                       boxShadow: [
                         BoxShadow(
-                          color: primaryButtonColor.withOpacity(0.3),
+                          color: colorScheme.primary.withOpacity(0.3),
                           blurRadius: 20,
                           offset: const Offset(0, 10),
                         ),
@@ -249,13 +247,14 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: primaryTextColor,
+                      color: colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Reuniting pets with their families',
-                    style: TextStyle(fontSize: 16, color: secondaryTextColor),
+                    style:
+                        TextStyle(fontSize: 16, color: colorScheme.secondary),
                   ),
                 ],
               ),
@@ -307,7 +306,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                               border: Border(
                                 bottom: BorderSide(
                                   color: _isLogin
-                                      ? primaryButtonColor
+                                      ? Theme.of(context).colorScheme.primary
                                       : Colors.transparent,
                                   width: 2,
                                 ),
@@ -320,8 +319,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                                 color: _isLogin
-                                    ? primaryButtonColor
-                                    : secondaryTextColor,
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).colorScheme.secondary,
                               ),
                             ),
                           ),
@@ -338,7 +337,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                               border: Border(
                                 bottom: BorderSide(
                                   color: !_isLogin
-                                      ? primaryButtonColor
+                                      ? Theme.of(context).colorScheme.primary
                                       : Colors.transparent,
                                   width: 2,
                                 ),
@@ -351,8 +350,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                                 color: !_isLogin
-                                    ? primaryButtonColor
-                                    : secondaryTextColor,
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).colorScheme.secondary,
                               ),
                             ),
                           ),
@@ -410,7 +409,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                               _obscurePassword
                                   ? Icons.visibility_off
                                   : Icons.visibility,
-                              color: secondaryTextColor,
+                              color: Theme.of(context).colorScheme.secondary,
                             ),
                             onPressed: () {
                               setState(() {
@@ -432,7 +431,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                                 _obscureConfirmPassword
                                     ? Icons.visibility_off
                                     : Icons.visibility,
-                                color: secondaryTextColor,
+                                color: Theme.of(context).colorScheme.secondary,
                               ),
                               onPressed: () {
                                 setState(() {
@@ -459,7 +458,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                         child: Text(
                           'Forgot Password?',
                           style: TextStyle(
-                            color: primaryButtonColor,
+                            color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -469,20 +468,11 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
                   const SizedBox(height: 24),
 
-                  // Email Auth Button
+                  // Email Auth Button - M3 FilledButton
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
+                    child: FilledButton(
                       onPressed: _isLoading ? null : _handleEmailAuth,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryButtonColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 2,
-                      ),
                       child: _isLoading
                           ? const SizedBox(
                               height: 20,
@@ -497,7 +487,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                               _isLogin ? 'Login' : 'Create Account',
                               style: const TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                     ),
@@ -505,56 +495,55 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
                   const SizedBox(height: 16),
 
-                  // Divider
+                  // Divider with M3 styling
                   Row(
                     children: [
-                      Expanded(child: Divider(color: Colors.grey[300])),
+                      const Expanded(child: Divider()),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
                           'or',
                           style: TextStyle(
-                            color: secondaryTextColor,
+                            color: Theme.of(context).colorScheme.secondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
-                      Expanded(child: Divider(color: Colors.grey[300])),
+                      const Expanded(child: Divider()),
                     ],
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
 
-                  // Google Auth Button
+                  // Google Auth Button - M3 OutlinedButton
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _isLoading ? null : _handleGoogleAuth,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: primaryTextColor,
-                        side: BorderSide(color: Colors.grey[300]!),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      icon: Container(
+                      icon: Image.network(
+                        'https://www.google.com/favicon.ico',
                         width: 20,
                         height: 20,
-                        decoration: BoxDecoration(
-                          color: googleButtonColor,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            'G',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: googleButtonColor,
+                              borderRadius: BorderRadius.circular(2),
                             ),
-                          ),
-                        ),
+                            child: const Center(
+                              child: Text(
+                                'G',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                       label: Text(
                         _isLogin
@@ -562,7 +551,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                             : 'Sign up with Google',
                         style: const TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -587,13 +576,15 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     Widget? suffixIcon,
     TextInputType keyboardType = TextInputType.text,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: primaryTextColor,
+          style: TextStyle(
+            color: colorScheme.onSurface,
             fontSize: 16,
             fontWeight: FontWeight.w500,
           ),
@@ -606,27 +597,27 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(
-              color: secondaryTextColor.withOpacity(0.7),
+              color: colorScheme.secondary.withOpacity(0.7),
               fontSize: 16,
             ),
-            prefixIcon: Icon(icon, color: secondaryTextColor),
+            prefixIcon: Icon(icon, color: colorScheme.secondary),
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: inputBgColor,
+            fillColor: colorScheme.surfaceContainerHighest,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryButtonColor, width: 2),
+              borderSide: BorderSide(color: colorScheme.primary, width: 2),
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
             ),
           ),
-          style: const TextStyle(color: primaryTextColor, fontSize: 16),
+          style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
         ),
       ],
     );

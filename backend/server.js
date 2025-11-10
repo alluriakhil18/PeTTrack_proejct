@@ -12,6 +12,7 @@ require('./config/firebase');
 const petRoutes = require('./routes/petRoutes');
 const userRoutes = require('./routes/userRoutes');
 const foundPetRoutes = require('./routes/foundPetRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -42,6 +43,7 @@ mongoose.connect(process.env.MONGODB_URI)
 app.use('/api/pets', petRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/found-pets', foundPetRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Home route
 app.get('/', (req, res) => {
